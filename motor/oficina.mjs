@@ -3,7 +3,7 @@
 //   node motor\oficina.mjs --fazer atualizar|voltar|consertar [--esperar PID] [--janela]
 //   node motor\oficina.mjs --se-precisar --janela     (o "Abrir Kaiten Studio.bat" roda antes de abrir: sai com 0 se não há nada a
 //                                                       fazer; com 10 se fez alguma coisa e já abriu o programa)
-// Enquanto trabalha, responde no MESMO endereço do programa (127.0.0.1:4600) só com o andamento: a janela que já estava aberta
+// Enquanto trabalha, responde no MESMO endereço do programa (127.0.0.1:4610) só com o andamento: a janela que já estava aberta
 // mostra as etapas e recarrega quando o programa volta. O trabalho roda em outro processo, que avisa com "@@ETAPA id" e
 // "@@FALHA texto" (bibliotecas.mjs). Só Node puro. Registro em %APPDATA%\KaitenStudio\oficina.log.
 // =====================================================================================
@@ -15,7 +15,7 @@ import { RAIZ, faltamBibliotecas } from './bibliotecas.mjs';
 import { PASTA_APP, PASTA_ATU } from './atualizar.mjs';
 import { abrirJanela } from '../interface/janela.mjs';
 
-const PORTA = Number(process.env.PORTA || 4600);
+const PORTA = Number(process.env.PORTA || 4610);
 const tem = (n) => process.argv.includes('--' + n);
 const valor = (n) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : null; };
 const dorme = (ms) => new Promise((ok) => setTimeout(ok, ms));

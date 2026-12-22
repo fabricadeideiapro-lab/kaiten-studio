@@ -16,7 +16,7 @@ export function ligarAvisos(sim) { fs.mkdirSync(PASTA_APP, { recursive: true });
 
 // os textos vão por variável de ambiente e entram no aviso como TEXTO (título de vídeo com aspas, & ou < não quebra nada)
 const PS = `$ErrorActionPreference='Stop'
-$k='HKCU:\\Software\\Classes\\AppUserModelId\\Kaiten Studio'
+$k='HKCU:\\Software\\Classes\\AppUserModelId\\KaitenStudio'
 if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }
 Set-ItemProperty -Path $k -Name DisplayName -Value 'Kaiten Studio'
 if ($env:VE_ICONE) { Set-ItemProperty -Path $k -Name IconUri -Value $env:VE_ICONE }
@@ -25,7 +25,7 @@ $x=[Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Wind
 $t=$x.GetElementsByTagName('text')
 $t.Item(0).AppendChild($x.CreateTextNode($env:VE_TITULO)) | Out-Null
 $t.Item(1).AppendChild($x.CreateTextNode($env:VE_TEXTO)) | Out-Null
-[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Kaiten Studio').Show([Windows.UI.Notifications.ToastNotification]::new($x))`;
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('KaitenStudio').Show([Windows.UI.Notifications.ToastNotification]::new($x))`;
 
 export function avisarWindows(titulo, texto) {
   if (process.platform !== 'win32' || process.env.KAITEN_SEM_AVISOS === '1' || Date.now() - naFrente < 9000 || !avisosLigados()) return false;

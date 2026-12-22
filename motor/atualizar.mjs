@@ -640,7 +640,7 @@ const tem = (n) => process.argv.includes('--' + n);
 const valor = (n) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : null; };
 const vivo = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
-async function programaAberto() { try { return (await fetch('http://127.0.0.1:' + (process.env.PORTA || 4600) + '/api/info', { signal: AbortSignal.timeout(2000) })).ok; } catch { return false; } }
+async function programaAberto() { try { return (await fetch('http://127.0.0.1:' + (process.env.PORTA || 4610) + '/api/info', { signal: AbortSignal.timeout(2000) })).ok; } catch { return false; } }
 function pergunta(texto) {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   return new Promise((ok) => rl.question(texto, (r) => { rl.close(); ok(String(r).trim()); }));

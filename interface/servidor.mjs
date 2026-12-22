@@ -1,5 +1,5 @@
 // Kaiten Studio — servidor da interface gráfica (sem dependências, só Node).
-// Uso: node interface\servidor.mjs   → abre em http://localhost:4600
+// Uso: node interface\servidor.mjs   → abre em http://localhost:4610
 import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -59,7 +59,7 @@ if (MODO_JANELA && !ARGS.includes('--filho') && !ARGS.includes('--console')) {
   fs.writeSync(fd, `\n===== ${new Date().toLocaleString('pt-BR')} =====\n`);
   const filho = spawn(process.execPath, [fileURLToPath(import.meta.url), ...ARGS, '--filho'], { detached: true, windowsHide: true, stdio: ['ignore', fd, fd], cwd: process.cwd() });
   filho.unref();
-  const porta = Number(process.env.PORTA || 4600);
+  const porta = Number(process.env.PORTA || 4610);
   // espera o servidor escondido responder (ou outro Kaiten Studio que já estava aberto) e fecha este console
   for (let i = 0; i < 80; i++) {
     await new Promise((ok) => setTimeout(ok, 500));
@@ -131,7 +131,7 @@ async function visuais() {
   return cacheVisuais;
 }
 await visuais();
-const PORTA = Number(process.env.PORTA || 4600);
+const PORTA = Number(process.env.PORTA || 4610);
 // área YouTube (APIs oficiais do Google; dados em %APPDATA%\Kaiten Studio\youtube) — interface\youtube\
 const youtube = await criarModuloYouTube({ porta: PORTA, lerCorpo, json });
 const sessaoOk = (req) => hostLocal(req, PORTA) && req.headers['x-kaiten-sessao'] === SESSAO;
