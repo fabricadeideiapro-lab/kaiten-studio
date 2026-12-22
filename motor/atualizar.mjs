@@ -1,7 +1,7 @@
 // =====================================================================================
 // Kaiten Studio — ATUALIZAÇÃO. Só Node puro: funciona mesmo com node_modules quebrado.
 //
-// A versão nova vem SEMPRE do GitHub (ramo main de kaiten-studio/kaiten-studio):
+// A versão nova vem SEMPRE do GitHub (ramo main de fabricadeideiapro-lab/kaiten-studio):
 //   - pasta clonada com git (tem .git e o git está instalado): git fetch + avança para o main do GitHub. Arquivo do programa
 //     mudado neste computador que a versão nova também muda → o do usuário é guardado (projetos\atualizacao-<versão>\seu\)
 //     e volta pelo Claude; mudanças em arquivos que a versão nova não mexe continuam onde estão. Commits locais ficam num ramo
@@ -45,7 +45,7 @@ export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const PASTA_APP = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'KaitenStudio');
 export const PASTA_ATU = path.join(PASTA_APP, 'atualizacao');
 // de onde vem a versão nova: o repositório do GitHub (KAITEN_REPO_ATUALIZACAO troca, KAITEN_GIT_ATUALIZACAO troca o endereço do git: testes)
-export const REPO = process.env.KAITEN_REPO_ATUALIZACAO || 'kaiten-studio/kaiten-studio';
+export const REPO = process.env.KAITEN_REPO_ATUALIZACAO || 'fabricadeideiapro-lab/kaiten-studio';
 const RAMO = 'main';
 const URL_GIT = process.env.KAITEN_GIT_ATUALIZACAO || `https://github.com/${REPO}.git`;
 const REF_GIT = 'refs/kaiten/atualizacao'; // onde o fetch guarda o main do GitHub quando o "origin" da pasta é outro
