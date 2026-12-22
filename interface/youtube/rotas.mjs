@@ -26,19 +26,15 @@ import { ffmpeg } from '../../motor/dependencias.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { receberArquivo } from '../envio.mjs';
 
 const PROJETOS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'projetos');
 const ENVIOS = path.join(PROJETOS, 'youtube-envios'); // vídeos arrastados para a fila de upload são copiados para cá
 const nomeSeguro = (n) => { const b = path.basename(String(n || '')).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim(); return b && b !== '.' && b !== '..' ? b.slice(0, 150) : null; };
 /** grava o corpo da requisição direto num arquivo (vídeos grandes não passam pela memória) */
-function gravarCorpo(req, destino) {
-  return new Promise((ok, falha) => {
-    const temp = destino + '.parcial';
-    const out = fs.createWriteStream(temp);
-    req.pipe(out);
-    out.on('finish', () => fs.rename(temp, destino, (e) => (e ? falha(e) : ok(destino))));
-    out.on('error', falha); req.on('error', falha);
-  });
+async function gravarCorpo(req, destino) {
+  await receberArquivo(req, destino);
+  return destino;
 }
 /** vídeos prontos de "Meus vídeos": projetos\video-*\video_editado.mp4 e cada corte de projetos\video-*\cortes\.
  *  thumb = thumb.jpg feita no gerador de thumbnail (entra sozinha na fila de upload) */
@@ -86,9 +82,9 @@ function abrirNavegador(url) {
 }
 
 const paginaRetorno = (ok, titulo, texto) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Kaiten Studio · YouTube</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F6F5F1;color:#f4f5f4;font-family:"Segoe UI",system-ui,sans-serif}
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#050605;color:#f4f5f4;font-family:"Segoe UI",system-ui,sans-serif}
 .c{max-width:460px;padding:36px;border:1px solid #1d231e;border-radius:16px;background:#0c0e0c;text-align:center}
-.i{font-size:44px;color:${ok ? '#0F766E' : '#ff4d4d'}}h1{font-size:22px;margin:10px 0}p{color:#9aa39b;line-height:1.5}</style></head>
+.i{font-size:44px;color:${ok ? '#22F23C' : '#ff4d4d'}}h1{font-size:22px;margin:10px 0}p{color:#9aa39b;line-height:1.5}</style></head>
 <body><div class="c"><div class="i">${ok ? '✔' : '✖'}</div><h1>${titulo}</h1><p>${texto}</p><p>Pode fechar esta aba e voltar ao Kaiten Studio.</p></div>
 ${ok ? '<script>setTimeout(()=>window.close(),2500)</script>' : ''}</body></html>`;
 const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

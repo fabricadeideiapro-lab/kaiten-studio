@@ -3,86 +3,27 @@
 // que o Editor de cenas abre para trocar a imagem/vídeo de uma cena.
 const BM = (() => {
   let bancos = [], janela = null; // janela = { projeto, aoEscolher } quando aberta pelo Editor de cenas
-  async function lerJson(r) {
-    const t = await r.text();
-    try { return JSON.parse(t); }
-    catch { throw new Error(r.status === 404 ? 'O programa aberto é de antes desta atualização. Feche o Kaiten Studio (todas as janelas), espere uns segundos e abra de novo.' : (t.trim().slice(0, 200) || 'resposta inválida do programa')); }
-  }
+  // servidor aberto antes de uma atualização não conhece as rotas novas e responde texto ('não encontrado'): avisa em vez de 'Unexpected token'
+  async function lerJson(r) { const t = await r.text(); try { return JSON.parse(t); } catch { throw new Error(r.status === 404 ? 'O programa aberto é de antes desta atualização. Feche o Kaiten Studio (todas as janelas), espere uns segundos e abra de novo.' : (t.trim().slice(0, 200) || 'resposta inválida do programa')); } }
   const NOMES = { pexels: 'Pexels', pixabay: 'Pixabay', openverse: 'Openverse', wikimedia: 'Wikimedia' };
 
-  async function carregarBancos() {
-    try { bancos = await lerJson(await fetch('/api/midia/bancos')); }
-    catch (e) { bancos = []; const c = document.querySelector('#bm-chaves'); if (c) c.innerHTML = '<div class="aviso">' + esc(e.message) + '</div>'; }
-    return bancos;
-  }
-
-  async function carregarProjetos() {
-    try {
-      const r = await fetch('/api/projetos');
-      const d = await lerJson(r);
-      if (Array.isArray(d)) {
-        if (typeof PROJETOS !== 'undefined') PROJETOS = d;
-        return d;
-      }
-    } catch {}
-    return (typeof PROJETOS !== 'undefined' && Array.isArray(PROJETOS)) ? PROJETOS : [];
-  }
-
-  function preencherSelectProjetos(sel, listaProjetos) {
-    if (!sel) return;
-    const lista = Array.isArray(listaProjetos) ? [...listaProjetos] : [];
-    const antes = sel.value;
-    const ult = localStorage.getItem('bm-projeto') || '';
-    // Vídeos principais primeiro; se só houver cortes/carrossel, ainda mostra para não ficar vazio
-    lista.sort((a, b) => {
-      const aUlt = a.id === ult ? 1 : 0, bUlt = b.id === ult ? 1 : 0;
-      if (aUlt !== bUlt) return bUlt - aUlt;
-      const aRest = ['cortes', 'carrossel'].includes(a.tipo) ? 1 : 0;
-      const bRest = ['cortes', 'carrossel'].includes(b.tipo) ? 1 : 0;
-      return aRest - bRest;
-    });
-    if (!lista.length) {
-      sel.innerHTML = '<option value="">— Nenhum projeto criado ainda —</option>';
-      sel.disabled = true;
-      return;
-    }
-    sel.disabled = false;
-    sel.innerHTML = lista.map((p) => {
-      const sufixo = p.tipo === 'cortes' ? ' (cortes)' : p.tipo === 'carrossel' ? ' (carrossel)' : '';
-      return `<option value="${esc(p.id)}">${esc(p.titulo || p.id)}${sufixo}</option>`;
-    }).join('');
-    const alvo = [antes, ult].find((id) => id && lista.some((p) => p.id === id)) || lista[0].id;
-    sel.value = alvo;
-  }
-
+  async function carregarBancos() { try { bancos = await lerJson(await fetch('/api/midia/bancos')); } catch (e) { bancos = []; const c = document.querySelector('#bm-chaves'); if (c) c.innerHTML = '<div class="aviso">' + esc(e.message) + '</div>'; } return bancos; }
   // ---------- busca (o mesmo desenho na tela e na janela) ----------
-  function montarBusca(raiz, { projetoFixo = null, tipo = 'foto', busca = '', listaProjetos = [] } = {}) {
+  function montarBusca(raiz, { projetoFixo = null, tipo = 'foto', busca = '' } = {}) {
+    const vids = (typeof PROJETOS !== 'undefined' ? PROJETOS : []).filter((p) => !p.tipo || !['cortes', 'carrossel'].includes(p.tipo));
+    // escolhido por último fica no topo
+    const ult = localStorage.getItem('bm-projeto'); vids.sort((a, b) => (b.id === ult) - (a.id === ult));
     raiz.innerHTML = `<div class="bm-busca">
         <input class="campo" data-bm="texto" placeholder="O que você procura? (ex.: praia, dinheiro, cidade à noite) — em inglês costuma achar mais" value="${esc(busca)}">
         <select class="campo" data-bm="tipo"><option value="foto">Fotos</option><option value="video" ${tipo === 'video' ? 'selected' : ''}>Vídeos</option></select>
         <select class="campo" data-bm="orientacao"><option value="qualquer">Qualquer formato</option><option value="vertical">Em pé (9:16)</option><option value="horizontal">Deitado (16:9)</option></select>
         <button class="botao" data-bm="ir">Buscar</button>
       </div>
-      ${projetoFixo ? '' : `<div class="bm-destino">
-        <label>Baixar para o vídeo: <select class="campo" data-bm="projeto"></select></label>
-        <button type="button" class="botao fantasma bm-atualizar-proj" data-bm="atualizar-proj" title="Atualizar lista de vídeos">↻</button>
-        <span class="dica" style="margin:0">vai para a pasta <b>materiais</b> do vídeo, com o crédito do autor em <b>materiais\\creditos.txt</b></span>
-      </div>`}
+      ${projetoFixo ? '' : `<div class="bm-destino"><label>Baixar para o vídeo: <select class="campo" data-bm="projeto">${vids.map((p) => `<option value="${p.id}">${esc(p.titulo)}</option>`).join('')}</select></label>
+        <span class="dica" style="margin:0">vai para a pasta <b>materiais</b> do vídeo, com o crédito do autor em <b>materiais\\creditos.txt</b></span></div>`}
       <div class="bm-avisos" data-bm="avisos"></div>
       <div class="bm-grade" data-bm="grade"><p class="dica">${bancos.some((b) => b.precisaChave && !b.ligado) ? 'Sem chave, as fotos vêm do Openverse e do Wikimedia Commons. Para vídeos e mais fotos, cadastre a chave grátis do Pexels ou do Pixabay.' : 'Busque uma palavra para ver fotos e vídeos livres de direitos.'}</p></div>`;
     const $b = (k) => raiz.querySelector(`[data-bm="${k}"]`);
-    if (!projetoFixo) {
-      const sel = $b('projeto');
-      preencherSelectProjetos(sel, listaProjetos);
-      sel.onchange = () => { if (sel.value) localStorage.setItem('bm-projeto', sel.value); };
-      const btAt = $b('atualizar-proj');
-      if (btAt) btAt.onclick = async () => {
-        btAt.disabled = true;
-        const projs = await carregarProjetos();
-        preencherSelectProjetos(sel, projs);
-        btAt.disabled = false;
-      };
-    }
     let itens = [];
     async function ir() {
       const texto = $b('texto').value.trim(); if (!texto) return $b('texto').focus();
@@ -106,18 +47,17 @@ const BM = (() => {
     $b('grade').onclick = async (e) => {
       const bt = e.target.closest('[data-baixar]'); if (!bt) return;
       const x = itens[+bt.dataset.baixar], projeto = projetoFixo || $b('projeto')?.value;
-      if (!projeto) return alert('Crie um vídeo primeiro (em "Editar novo vídeo" ou "Vídeo animado") e escolha ele no campo "Baixar para o vídeo:".');
+      if (!projeto) return avisar('Escolha o vídeo para onde baixar.');
       bt.disabled = true; bt.innerHTML = '<span class="girando"></span> Baixando…';
       try {
         const r = await fetch('/api/midia/baixar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projeto, banco: x.banco, id: x.id }) });
         const d = await lerJson(r); if (!r.ok) throw new Error(d.erro);
         bt.innerHTML = '✔ Baixado'; bt.title = d.arquivo; if (!projetoFixo) localStorage.setItem('bm-projeto', projeto);
         if (janela?.aoEscolher) { const f = janela.aoEscolher; fecharJanela(); f(d.arquivo); }
-      } catch (err) { bt.disabled = false; bt.textContent = janela ? 'Usar nesta cena' : '⬇ Baixar'; alert('Não deu: ' + err.message); }
+      } catch (err) { bt.disabled = false; bt.textContent = janela ? 'Usar nesta cena' : '⬇ Baixar'; avisar('Não deu: ' + err.message); }
     };
     if (busca) ir();
   }
-
   // ---------- chaves ----------
   function montarChaves(raiz) {
     raiz.innerHTML = bancos.map((b) => `<div class="bm-chave ${b.ligado ? 'ligado' : ''}">
@@ -132,30 +72,25 @@ const BM = (() => {
       const sv = e.target.closest('[data-salvar]');
       if (sv) {
         const id = sv.dataset.salvar, chave = raiz.querySelector(`[data-chave="${id}"]`).value.trim();
-        if (!chave) return alert('Cole a chave primeiro.');
+        if (!chave) return avisar('Cole a chave primeiro.');
         sv.disabled = true; sv.innerHTML = '<span class="girando"></span> Testando…';
         const r = await fetch('/api/midia/chave', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ banco: id, chave }) });
         const d = await lerJson(r); sv.disabled = false;
-        if (!r.ok) { sv.textContent = 'Testar e salvar'; return alert(d.erro); }
+        if (!r.ok) { sv.textContent = 'Testar e salvar'; return avisar(d.erro); }
         await abrir();
       }
       const ap = e.target.closest('[data-apagar]');
-      if (ap && confirm('Apagar a chave deste banco?')) { await fetch('/api/midia/chave/' + ap.dataset.apagar, { method: 'DELETE' }); await abrir(); }
+      if (ap && await confirmar('Apagar a chave deste banco?')) { await fetch('/api/midia/chave/' + ap.dataset.apagar, { method: 'DELETE' }); await abrir(); }
     };
   }
-
   async function abrir() {
-    const [, listaProjetos] = await Promise.all([carregarBancos(), carregarProjetos()]);
+    await carregarBancos();
+    if (typeof PROJETOS === 'undefined' || !PROJETOS.length) try { PROJETOS = await (await fetch('/api/projetos')).json(); } catch { }
     const busca = document.querySelector('#bm-busca-tela');
-    if (!busca.dataset.montada) {
-      montarBusca(busca, { listaProjetos });
-      busca.dataset.montada = '1';
-    } else {
-      preencherSelectProjetos(busca.querySelector('[data-bm="projeto"]'), listaProjetos);
-    }
+    const sel = busca.querySelector('[data-bm="projeto"]');
+    if (!busca.dataset.montada || (sel && !sel.options.length)) { montarBusca(busca); busca.dataset.montada = '1'; }
     montarChaves(document.querySelector('#bm-chaves'));
   }
-
   // ---------- janela (Editor de cenas: trocar a imagem/vídeo de uma cena) ----------
   async function escolher({ projeto, tipo = 'foto', busca = '', aoEscolher }) {
     await carregarBancos();

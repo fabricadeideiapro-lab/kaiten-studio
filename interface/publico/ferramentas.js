@@ -122,7 +122,7 @@ const CT = (() => {
   }
   $('#c-aovivo-comecar').onclick = comecarAoVivo;
   $('#c-aovivo-parar').onclick = async () => {
-    if (!confirm('Parar de gravar a live?\n\nO que já foi gravado continua: o app termina de reconhecer a fala e junta tudo.')) return;
+    if (!await confirmar('Parar de gravar a live?\n\nO que já foi gravado continua: o app termina de reconhecer a fala e junta tudo.')) return;
     await fetch(`/api/projetos/${link.projeto}/aovivo`, { method: 'DELETE' });
   };
   async function baixar() {
@@ -1685,16 +1685,16 @@ const AV = (() => {
     $('#av-acoes').innerHTML = ac.join('');
     $('#av-cortar') && ($('#av-cortar').onclick = async () => {
       const r = await fetch(`/api/projetos/${id}/aovivo/cortes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelo: typeof MODELO !== 'undefined' ? MODELO : '' }) });
-      const d = await r.json(); if (!r.ok) return alert(d.erro);
+      const d = await r.json(); if (!r.ok) return avisar(d.erro);
       fechar(); abrirEdicao(id);
     });
     $('#av-parar') && ($('#av-parar').onclick = async () => {
-      if (!confirm('Parar de gravar a live?\n\nO que já foi gravado continua: o app termina de reconhecer a fala, junta tudo e (se os cortes forem automáticos) faz a última rodada.')) return;
+      if (!await confirmar('Parar de gravar a live?\n\nO que já foi gravado continua: o app termina de reconhecer a fala, junta tudo e (se os cortes forem automáticos) faz a última rodada.')) return;
       await fetch(`/api/projetos/${id}/aovivo`, { method: 'DELETE' }); atualizar();
     });
     $('#av-continuar') && ($('#av-continuar').onclick = async () => {
       const r = await fetch(`/api/projetos/${id}/aovivo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: e.link, cortesACada: e.cortesACada }) });
-      const d = await r.json(); if (!r.ok) alert(d.erro); atualizar();
+      const d = await r.json(); if (!r.ok) avisar(d.erro); atualizar();
     });
     if (['gravando', 'encerrando'].includes(e.status) || e.juntando) timer = setTimeout(atualizar, 3000);
   }
@@ -1837,16 +1837,16 @@ const RV = (() => {
   async function salvar() {
     const corpo = { cortes: [...mudancas].map(([n, m]) => ({ n, ...m })), novos };
     const r = await fetch(`/api/projetos/${id}/revisao`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
-    const x = await r.json(); if (!r.ok) { alert(x.erro); return false; }
+    const x = await r.json(); if (!r.ok) { avisar(x.erro); return false; }
     d = x; mudancas = new Map(); novos = []; desenhar(); return true;
   }
   async function gerar() {
     const quantos = paraGerar().length + novos.length;
-    if (!confirm(`Gerar ${quantos} corte(s) agora?\n\nRoda no seu computador, sem o Claude (legenda, textos que pulam, zoom, sons). Os descartados somem da pasta cortes.`)) return;
+    if (!await confirmar(`Gerar ${quantos} corte(s) agora?\n\nRoda no seu computador, sem o Claude (legenda, textos que pulam, zoom, sons). Os descartados somem da pasta cortes.`)) return;
     if ((mudancas.size || novos.length) && !(await salvar())) return;
     const so = lista().filter((c) => typeof c.n === 'number' && (c.descartado ? c.gerado : !c.gerado || status(c)[0] === 'mudou')).map((c) => c.n);
     const r = await fetch(`/api/projetos/${id}/revisao/gerar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ so }) });
-    const x = await r.json(); if (!r.ok) return alert(x.erro);
+    const x = await r.json(); if (!r.ok) return avisar(x.erro);
     d.job = x; acompanhar();
   }
   async function acompanhar() {
@@ -1856,10 +1856,10 @@ const RV = (() => {
     if (j.rodando) { $('#rv-status').innerHTML = `<span class="girando"></span> Gerando ${j.feitos + 1} de ${j.total}${j.atual ? ' · ' + esc(j.atual) : ''}…`; timerJob = setTimeout(acompanhar, 2000); return; }
     { const r = await fetch(`/api/projetos/${id}/revisao`); if (r.ok) { d = await r.json(); desenhar(); } } // lista atualizada antes do aviso
     $('#rv-status').innerHTML = j.erro ? `<span style="color:var(--vermelho)">${esc(j.erro)}</span>` : j.total ? `✔ ${j.feitos} corte(s) gerado(s). <a href="#" id="rv-ver">Ver cortes</a>` : '';
-    $('#rv-ver') && ($('#rv-ver').onclick = (e) => { e.preventDefault(); fechar(); abrirPecas(id); });
+    $('#rv-ver') && ($('#rv-ver').onclick = async (e) => { e.preventDefault(); const qual = id; await fechar(); if (id !== qual) abrirPecas(qual); });
   }
-  function fechar() {
-    if ((mudancas.size || novos.length) && !confirm('Fechar sem salvar as alterações?')) return;
+  async function fechar() {
+    if ((mudancas.size || novos.length) && !await confirmar('Fechar sem salvar as alterações?')) return;
     clearTimeout(timerJob); v().pause(); $('#m-revisar').classList.add('escondido'); id = null;
     if (typeof naLista === 'function' && naLista()) carregarLista();
   }
@@ -1903,68 +1903,19 @@ const RV = (() => {
 
 /* ================= MINHA MARCA (Brand Kit: motor\marca.mjs + interface\marcas.mjs) ================= */
 const MK = (() => {
-  let marcas = [], atual = null, ligado = false, temas = null, logoImg = null, logoBlobUrl = null;
-  let pendentes = { logo: null, intro: null, outro: null };
+  let marcas = [], atual = null, ligado = false, temas = null, logoImg = null;
   const vv = (s) => $(s).value;
-  const limparBlob = () => { if (logoBlobUrl) { try { URL.revokeObjectURL(logoBlobUrl); } catch {} logoBlobUrl = null; } };
-  const msg = (txt, tipo = '') => {
-    const el = $('#mk-msg');
-    if (!el) return;
-    el.textContent = txt || '';
-    el.style.color = tipo === 'erro' ? 'var(--vermelho)' : tipo === 'ok' ? 'var(--verde)' : 'var(--texto-2)';
-  };
-  async function lerJson(r) {
-    const t = await r.text();
-    try { return JSON.parse(t); }
-    catch { throw new Error(r.status === 404 ? 'Rota não encontrada. Feche o Kaiten Studio e abra novamente.' : (t.trim().slice(0, 180) || 'Resposta inválida do servidor.')); }
-  }
-  async function lista() {
-    try {
-      const r = await fetch('/api/marcas');
-      const d = await lerJson(r);
-      marcas = Array.isArray(d) ? d : [];
-    } catch { marcas = []; }
-    return marcas;
-  }
+  async function lista() { try { marcas = await (await fetch('/api/marcas')).json(); } catch { marcas = []; } return marcas; }
   function opcoesFontes(sel, valor, vazio) {
-    const fontes = Array.isArray(FONTES) ? FONTES : [];
-    $(sel).innerHTML = (vazio ? `<option value="">${vazio}</option>` : '') + fontes.map((x) => `<option value="${esc(x.arquivo)}">${esc(x.completo || x.familia || x.arquivo)}</option>`).join('');
+    $(sel).innerHTML = (vazio ? `<option value="">${vazio}</option>` : '') + FONTES.map((x) => `<option value="${esc(x.arquivo)}">${esc(x.completo || x.familia || x.arquivo)}</option>`).join('');
     $(sel).value = valor || '';
   }
   function desenharLista() {
     $('#mk-lista').innerHTML = marcas.map((m) => `<button class="chip ${atual?.id === m.id ? 'sel' : ''}" data-id="${esc(m.id)}"><i style="background:${m.cores.primaria}"></i>${esc(m.nome)}${m.padrao ? ' ★' : ''}</button>`).join('') || '<span class="dica" style="margin:0">Nenhuma marca ainda: crie a primeira abaixo.</span>';
   }
-  function atualizarPreviasArquivos(m) {
-    const temLogo = !!pendentes.logo || !!m?.logo;
-    $('#mk-logo-tirar').classList.toggle('escondido', !temLogo);
-    for (const p of ['intro', 'outro']) {
-      const pend = pendentes[p];
-      const tem = !!pend || !!m?.[p];
-      $('#mk-' + p + '-tirar').classList.toggle('escondido', !tem);
-      $('#mk-' + p + '-txt').textContent = pend ? `pronto: ${pend.name}` : tem ? '✔ enviada' : (p === 'intro' ? 'nenhuma' : 'nenhum');
-    }
-    limparBlob();
-    logoImg = null;
-    if (pendentes.logo) {
-      logoBlobUrl = URL.createObjectURL(pendentes.logo);
-      logoImg = new Image();
-      logoImg.onload = previa;
-      logoImg.src = logoBlobUrl;
-      $('#mk-logo-prev').innerHTML = `<img src="${logoBlobUrl}" alt="Prévia da logo" style="max-width:100%;max-height:100%;object-fit:contain">`;
-    } else if (m?.logo) {
-      const src = `/api/marcas/${m.id}/arquivo/logo?v=${Date.now()}`;
-      logoImg = new Image();
-      logoImg.onload = previa;
-      logoImg.src = src;
-      $('#mk-logo-prev').innerHTML = `<img src="${src}" alt="Logo da marca" style="max-width:100%;max-height:100%;object-fit:contain">`;
-    } else {
-      $('#mk-logo-prev').innerHTML = '<span>sem logo</span>';
-    }
-  }
-  function preencher(m, manterPendentes = false) {
+  function preencher(m) {
     atual = m;
-    if (!manterPendentes) pendentes = { logo: null, intro: null, outro: null };
-    const d = m || { nome: '', padrao: !marcas.length, cores: { primaria: '#0F766E', secundaria: '#F59E0B', texto: '#FFFFFF', fundo: '#16181D' }, fontes: {}, legenda: null, logoPos: 'sup-dir', logoTam: 14, logoOpac: 0.9, marcaDagua: true, vinhetasNosCortes: false, chamadaFinal: '', perfil: '', hashtags: [] };
+    const d = m || { nome: '', padrao: !marcas.length, cores: { primaria: '#22F23C', secundaria: '#FFE500', texto: '#FFFFFF', fundo: '#050605' }, fontes: {}, legenda: null, logoPos: 'sup-dir', logoTam: 14, logoOpac: 0.9, marcaDagua: true, vinhetasNosCortes: false, chamadaFinal: '', perfil: '', hashtags: [] };
     $('#mk-nome').value = d.nome; $('#mk-nome').disabled = !!m; $('#mk-padrao').checked = d.padrao;
     for (const k of ['primaria', 'secundaria', 'texto', 'fundo']) $('#mk-cor-' + k).value = d.cores[k];
     opcoesFontes('#mk-fonte-titulo', d.fontes.titulo, '(do estilo do vídeo)'); opcoesFontes('#mk-fonte-texto', d.fontes.texto, '(do estilo do vídeo)');
@@ -1975,13 +1926,19 @@ const MK = (() => {
     $$('#mk-pos .chip').forEach((c) => c.classList.toggle('sel', c.dataset.v === d.logoPos));
     $('#mk-vin-cortes').checked = !!d.vinhetasNosCortes;
     $('#mk-chamada').value = d.chamadaFinal; $('#mk-perfil').value = d.perfil; $('#mk-hashtags').value = d.hashtags.map((h) => '#' + h).join(' ');
+    for (const p of ['logo', 'intro', 'outro']) {
+      const tem = !!m?.[p];
+      $('#mk-' + p + '-tirar').classList.toggle('escondido', !tem);
+      if (p !== 'logo') $('#mk-' + p + '-txt').textContent = tem ? '✔ enviada' : (p === 'intro' ? 'nenhuma' : 'nenhum');
+    }
     $('#mk-apagar').classList.toggle('escondido', !m);
-    // Agora o usuário pode escolher logo e vinhetas mesmo antes de salvar a marca (ficam em prévia e sobem ao salvar)
-    $$('#mk-logo-arq, #mk-intro-arq, #mk-outro-arq').forEach((i) => (i.disabled = false));
-    msg(m ? '' : 'Você já pode escolher a logo e as vinhetas — elas serão enviadas ao clicar em "Salvar marca".');
-    atualizarPreviasArquivos(m);
-    desenharLista();
-    previa();
+    // ainda não salva: arquivos só depois de salvar (a pasta da marca precisa existir)
+    $$('#mk-logo-arq, #mk-intro-arq, #mk-outro-arq').forEach((i) => (i.disabled = !m));
+    $('#mk-msg').textContent = m ? '' : 'Salve a marca para enviar a logo e as vinhetas.';
+    logoImg = null;
+    if (m?.logo) { logoImg = new Image(); logoImg.onload = previa; logoImg.src = `/api/marcas/${m.id}/arquivo/logo?v=${Date.now()}`; }
+    $('#mk-logo-prev').innerHTML = m?.logo ? `<img src="/api/marcas/${m.id}/arquivo/logo?v=${Date.now()}" alt="">` : '<span>sem logo</span>';
+    desenharLista(); previa();
   }
   function dados() {
     return {
@@ -1998,7 +1955,7 @@ const MK = (() => {
     const cv = $('#mk-previa'), g = cv.getContext('2d'), W = cv.width, H = cv.height, d = dados();
     const grad = g.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, d.cores.fundo); grad.addColorStop(1, '#222'); g.fillStyle = grad; g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, 0, W, H * 0.13); g.fillRect(0, H * 0.82, W, H * 0.18); // áreas cobertas pelo app
-    if (logoImg && logoImg.width && d.marcaDagua) {
+    if (logoImg && d.marcaDagua) {
       const lw = W * d.logoTam / 100, lh = lw * logoImg.height / logoImg.width, mx = W * 0.045;
       const x = d.logoPos.endsWith('dir') ? W - lw - mx : mx, y = d.logoPos.startsWith('sup') ? H * 0.09 : H - lh - H * 0.21;
       g.globalAlpha = d.logoOpac; g.drawImage(logoImg, x, y, lw, lh); g.globalAlpha = 1;
@@ -2010,82 +1967,21 @@ const MK = (() => {
     g.font = `900 ${W * 0.07}px ${fam(d.legenda?.fonte)}`; g.lineWidth = W * 0.014; g.strokeStyle = '#000';
     g.strokeText('LEGENDA AQUI', W / 2, H * 0.75); g.fillStyle = '#fff'; g.fillText('LEGENDA AQUI', W / 2, H * 0.75);
     if (d.chamadaFinal) { g.font = `900 ${W * 0.06}px "Arial Black"`; g.strokeText(d.chamadaFinal.toUpperCase(), W / 2, H * 0.5); g.fillStyle = '#FFD23F'; g.fillText(d.chamadaFinal.toUpperCase(), W / 2, H * 0.5); }
-    if (d.perfil) { g.font = `600 ${W * 0.04}px "Plus Jakarta Sans", sans-serif`; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(d.perfil, W / 2, H * 0.56); }
-  }
-  async function subirArquivo(id, papel, arquivo) {
-    const r = await fetch(`/api/marcas/${id}/arquivo?papel=${papel}&nome=${encodeURIComponent(arquivo.name)}`, { method: 'PUT', body: arquivo });
-    const x = await lerJson(r);
-    if (!r.ok) throw new Error(x.erro || `Falha ao enviar ${papel}.`);
-    return x;
+    if (d.perfil) { g.font = `600 ${W * 0.04}px "Poppins Medium", sans-serif`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(d.perfil, W / 2, H * 0.56); }
   }
   async function salvar() {
-    if (!String(vv('#mk-nome') || '').trim()) {
-      msg('Dê um nome para a marca antes de salvar.', 'erro');
-      $('#mk-nome').focus();
-      return;
-    }
-    try {
-      msg('Salvando marca…');
-      const r = await fetch('/api/marcas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados()) });
-      const x = await lerJson(r);
-      if (!r.ok) { msg(x.erro || 'Não foi possível salvar a marca.', 'erro'); return; }
-      const enviados = [];
-      for (const p of ['logo', 'intro', 'outro']) {
-        if (pendentes[p]) {
-          msg(`Enviando ${p === 'logo' ? 'logo' : 'vinheta'}…`);
-          await subirArquivo(x.id, p, pendentes[p]);
-          pendentes[p] = null;
-          enviados.push(p);
-        }
-      }
-      await lista();
-      preencher(marcas.find((m) => m.id === x.id));
-      msg(enviados.length ? '✔ Marca e arquivos salvos.' : '✔ Marca salva.', 'ok');
-      atualizarSelects();
-    } catch (e) {
-      msg(e.message || 'Erro ao salvar a marca.', 'erro');
-    }
+    const r = await fetch('/api/marcas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados()) });
+    const x = await r.json(); if (!r.ok) { $('#mk-msg').textContent = x.erro; return; }
+    await lista(); preencher(marcas.find((m) => m.id === x.id)); $('#mk-msg').textContent = '✔ Salva.'; atualizarSelects();
   }
   async function enviarArquivo(papel, arquivo) {
-    if (!arquivo) return;
-    // Marca ainda não foi salva: guarda em memória, mostra prévia imediata e sobe ao salvar
-    if (!atual) {
-      pendentes[papel] = arquivo;
-      atualizarPreviasArquivos(null);
-      previa();
-      msg(`✔ ${papel === 'logo' ? 'Logo' : 'Vídeo'} selecionado (${arquivo.name}). Preencha o nome e clique em "Salvar marca" para gravar.`, 'ok');
-      return;
-    }
-    try {
-      msg('Enviando…');
-      const x = await subirArquivo(atual.id, papel, arquivo);
-      pendentes[papel] = null;
-      await lista();
-      preencher(marcas.find((m) => m.id === x.id));
-      msg('✔ Enviado.', 'ok');
-    } catch (e) {
-      msg(e.message || 'Erro ao enviar arquivo.', 'erro');
-    }
+    if (!atual) return;
+    $('#mk-msg').textContent = 'Enviando…';
+    const r = await fetch(`/api/marcas/${atual.id}/arquivo?papel=${papel}&nome=${encodeURIComponent(arquivo.name)}`, { method: 'PUT', body: arquivo });
+    const x = await r.json(); if (!r.ok) { $('#mk-msg').textContent = x.erro; return; }
+    await lista(); preencher(marcas.find((m) => m.id === x.id)); $('#mk-msg').textContent = '✔ Enviado.';
   }
-  async function tirarArquivo(papel) {
-    if (!atual) {
-      pendentes[papel] = null;
-      atualizarPreviasArquivos(null);
-      previa();
-      msg('');
-      return;
-    }
-    try {
-      const r = await fetch(`/api/marcas/${atual.id}/arquivo?papel=${papel}`, { method: 'DELETE' });
-      const x = await lerJson(r);
-      if (!r.ok) { msg(x.erro || 'Não foi possível remover o arquivo.', 'erro'); return; }
-      await lista();
-      preencher(marcas.find((m) => m.id === atual.id));
-      msg('✔ Arquivo removido.', 'ok');
-    } catch (e) {
-      msg(e.message || 'Erro ao remover arquivo.', 'erro');
-    }
-  }
+  async function tirarArquivo(papel) { const r = await fetch(`/api/marcas/${atual.id}/arquivo?papel=${papel}`, { method: 'DELETE' }); if (r.ok) { await lista(); preencher(marcas.find((m) => m.id === atual.id)); } }
   // em cada formulário com "Enviar": escolher a marca (a padrão vem marcada)
   function atualizarSelects() {
     $$('.formulario').forEach((form) => {
@@ -2103,18 +1999,9 @@ const MK = (() => {
     $('#mk-lista').onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) preencher(marcas.find((m) => m.id === b.dataset.id)); };
     $('#mk-nova').onclick = () => preencher(null);
     $('#mk-salvar').onclick = salvar;
-    $('#mk-apagar').onclick = async () => {
-      if (!atual || !confirm(`Apagar a marca "${atual.nome}"? (os vídeos já feitos não mudam)`)) return;
-      try {
-        await fetch(`/api/marcas/${atual.id}`, { method: 'DELETE' });
-        await lista(); preencher(marcas[0] || null); atualizarSelects();
-      } catch (e) { msg(e.message || 'Erro ao apagar marca.', 'erro'); }
-    };
+    $('#mk-apagar').onclick = async () => { if (!atual || !await confirmar(`Apagar a marca "${atual.nome}"? (os vídeos já feitos não mudam)`)) return; await fetch(`/api/marcas/${atual.id}`, { method: 'DELETE' }); await lista(); preencher(marcas[0] || null); atualizarSelects(); };
     $('#mk-pos').onclick = (e) => { const c = e.target.closest('.chip'); if (!c) return; $$('#mk-pos .chip').forEach((x) => x.classList.toggle('sel', x === c)); previa(); };
-    for (const p of ['logo', 'intro', 'outro']) {
-      $('#mk-' + p + '-arq').onchange = (e) => { const a = e.target.files[0]; e.target.value = ''; if (a) enviarArquivo(p, a); };
-      $('#mk-' + p + '-tirar').onclick = () => tirarArquivo(p);
-    }
+    for (const p of ['logo', 'intro', 'outro']) { $('#mk-' + p + '-arq').onchange = (e) => { const a = e.target.files[0]; e.target.value = ''; if (a) enviarArquivo(p, a); }; $('#mk-' + p + '-tirar').onclick = () => tirarArquivo(p); }
     $('#tela-marca').addEventListener('input', previa);
     $('#tela-marca').addEventListener('change', previa);
   }
@@ -2219,14 +2106,14 @@ const SN = (() => {
       }
       if (e.target.closest('.sn-renomear')) {
         const atual = $('.sn-nome b', el).textContent;
-        const nome = prompt('Nome que aparece na biblioteca (o código usado nos vídeos continua o mesmo):', atual);
+        const nome = await perguntar('Nome que aparece na biblioteca (o código usado nos vídeos continua o mesmo):', atual);
         if (!nome || nome === atual) return;
         const r = await fetch(`/api/sons/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ nome }) });
         if (!r.ok) return msg((await r.json()).erro, 'erro');
         return carregar();
       }
       if (e.target.closest('.sn-apagar')) {
-        if (!confirm(`Tirar "${$('.sn-nome b', el).textContent}" da biblioteca?\n\nO arquivo vai para a Lixeira do Windows. Vídeos que já foram feitos com ele não mudam; se refizer um vídeo que usa este som, ele sai sem.`)) return;
+        if (!await confirmar(`Tirar "${$('.sn-nome b', el).textContent}" da biblioteca?\n\nO arquivo vai para a Lixeira do Windows. Vídeos que já foram feitos com ele não mudam; se refizer um vídeo que usa este som, ele sai sem.`)) return;
         if (tocando?.id === id) parar();
         const r = await fetch(`/api/sons/${encodeURIComponent(id)}`, { method: 'DELETE' });
         const d = await r.json();
@@ -2384,18 +2271,18 @@ const AT = (() => {
   const aplicar = () => fechar('/api/atualizacao/aplicar', 'Atualizando o Kaiten Studio');
   // um clique só: baixa, aplica e abre de novo
   $('#at-aplicar').onclick = async () => {
-    if (!confirm('Atualizar agora?\n\nO Kaiten Studio baixa a versão nova, fecha, instala e abre de novo sozinho. Seus vídeos e projetos não são mexidos.')) return;
+    if (!await confirmar('Atualizar agora?\n\nO Kaiten Studio baixa a versão nova, fecha, instala e abre de novo sozinho. Seus vídeos e projetos não são mexidos.')) return;
     msg('');
     if (d?.preparada) return aplicar();
     direto = true;
     try { d = await chamar('/api/atualizacao/baixar', { method: 'POST' }); desenhar(); } catch (e) { direto = false; msg(e.message, 'erro'); }
   };
-  $('#at-voltar').onclick = () => {
-    if (confirm('Voltar para a versão anterior?\n\nO Kaiten Studio fecha, devolve os arquivos de antes da última atualização e abre de novo. Seus vídeos e projetos não são mexidos.')) fechar('/api/atualizacao/voltar', 'Voltando para a versão anterior');
+  $('#at-voltar').onclick = async () => {
+    if (await confirmar('Voltar para a versão anterior?\n\nO Kaiten Studio fecha, devolve os arquivos de antes da última atualização e abre de novo. Seus vídeos e projetos não são mexidos.')) fechar('/api/atualizacao/voltar', 'Voltando para a versão anterior');
   };
   $('#at-mesclar').onclick = async () => {
     try { d = await chamar('/api/atualizacao/mesclar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelo: typeof MODELO !== 'undefined' ? MODELO : '' }) }); desenhar(); }
-    catch (e) { alert(e.message); }
+    catch (e) { avisar(e.message); }
   };
   $('#at-mesclar-parar').onclick = async () => { try { d = await chamar('/api/atualizacao/mesclar/cancelar', { method: 'POST' }); desenhar(); } catch {} };
 

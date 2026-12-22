@@ -8,11 +8,11 @@
 Você manda o vídeo (ou só o roteiro), o Kaiten Studio devolve pronto para postar:
 legenda palavra a palavra, textos que pulam, zoom, efeitos sonoros, música, cortes e thumbnail.
 
-![Versão](https://img.shields.io/badge/versão-2.2.0-0F766E?style=for-the-badge&labelColor=16181D)
-![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0F766E?style=for-the-badge&labelColor=16181D&logo=windows&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-0F766E?style=for-the-badge&labelColor=16181D&logo=nodedotjs&logoColor=white)
-![Formato](https://img.shields.io/badge/formato-9%3A16%20·%201080×1920-0F766E?style=for-the-badge&labelColor=16181D)
-![Local](https://img.shields.io/badge/roda-100%25%20no%20seu%20PC-0F766E?style=for-the-badge&labelColor=16181D)
+![Versão](https://img.shields.io/badge/versão-2.3.0-0F766E?style=for-the-badge&labelColor=000000)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0F766E?style=for-the-badge&labelColor=000000&logo=windows&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-0F766E?style=for-the-badge&labelColor=000000&logo=nodedotjs&logoColor=white)
+![Formato](https://img.shields.io/badge/formato-9%3A16%20·%201080×1920-0F766E?style=for-the-badge&labelColor=000000)
+![Local](https://img.shields.io/badge/roda-100%25%20no%20seu%20PC-0F766E?style=for-the-badge&labelColor=000000)
 
 <br>
 
@@ -502,7 +502,7 @@ trechos da legenda em que ficou com dúvida.
 ### Opção 2 — pelo Git
 
 ```powershell
-git clone https://github.com/kaiten-studio/kaiten-studio.git
+git clone https://github.com/fabricadeideiapro-lab/kaiten-studio.git
 cd kaiten-studio
 .\"Instalar Kaiten Studio.bat"
 ```
@@ -806,7 +806,7 @@ Nunca são tocados: `projetos\`, `sons\`, `modelos-voz\`, `premium\`, as suas fo
 O atalho já conserta sozinho quando falta alguma biblioteca. Se mesmo assim não abrir, rode o `Instalar Kaiten Studio.bat` de novo.
 Se o programa abre mas algo falha, use **Saúde do programa → Consertar o Kaiten Studio**; o botão **Copiar relatório do problema** junta
 o que o suporte precisa, sem os seus dados pessoais. O registro do servidor fica em
-`%APPDATA%\KaitenStudio\servidor.log`. Para reiniciar: feche a janela, espere uns 30 segundos e abra pelo atalho.
+`%APPDATA%\Kaiten Studio\servidor.log`. Para reiniciar: feche a janela, espere uns 30 segundos e abra pelo atalho.
 </details>
 
 <details>
@@ -879,6 +879,7 @@ Arial Black e Impact são da Microsoft e **não** vêm no pacote: o instalador c
 
 <div align="center">
 
+Feito com 💚 e muito café para quem cria conteúdo.
 
 **Kaiten Studio** · vídeo pronto para postar, direto do seu PC.
 

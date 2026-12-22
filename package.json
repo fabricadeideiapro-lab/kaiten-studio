@@ -1,6 +1,6 @@
 {
   "name": "kaiten-studio",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "Kaiten Studio — editor de vídeos verticais para redes sociais (roda local, com o Claude Code)",
   "type": "module",
@@ -10,7 +10,7 @@
   "scripts": {
     "interface": "node interface/servidor.mjs",
     "verificar": "node motor/instalar.mjs",
-    "test": "node --test interface/youtube/testes"
+    "test": "node --test interface/testes interface/youtube/testes"
   },
   "dependencies": {
     "@huggingface/transformers": "3.8.1",
