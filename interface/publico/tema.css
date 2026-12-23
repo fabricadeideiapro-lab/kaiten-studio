@@ -827,3 +827,148 @@ input[type=range] { accent-color: var(--verde); }
   .lateral-nav { display: flex; flex-wrap: wrap; gap: 4px; overflow: visible; margin: 0; padding: 0; }
   .tela { padding: 22px 16px 60px; }
 }
+
+/* =====================================================================================
+   Correção completa de áreas escuras e contraste no Modo Claro (Kaiten Studio 2.3.1)
+   Elimina fundos pretos/translúcidos herdados e textos brancos/amarelos ilegíveis.
+   ===================================================================================== */
+:root:not([data-tema="escuro"]) .fonte-op .aa {
+  color: var(--texto) !important;
+}
+:root:not([data-tema="escuro"]) .botao:disabled {
+  background: #E5E2DA !important;
+  color: #838A98 !important;
+  border-color: #D4CFC4 !important;
+}
+:root:not([data-tema="escuro"]) .status.editando,
+:root:not([data-tema="escuro"]) .status.na-fila {
+  background: rgba(15, 118, 110, 0.12) !important;
+  color: #0F766E !important;
+  border-color: rgba(15, 118, 110, 0.35) !important;
+}
+:root:not([data-tema="escuro"]) .pe-erro {
+  background: rgba(200, 30, 30, 0.08) !important;
+  border-color: rgba(200, 30, 30, 0.30) !important;
+  color: #991B1B !important;
+}
+
+/* Ferramentas, Cortes, Revisão, Cenas do usuário e Personagens */
+:root:not([data-tema="escuro"]) .th-origem,
+:root:not([data-tema="escuro"]) .c-link-info,
+:root:not([data-tema="escuro"]) .pc-ajuste,
+:root:not([data-tema="escuro"]) .av-num,
+:root:not([data-tema="escuro"]) .rv-texto,
+:root:not([data-tema="escuro"]) .cu-cartao,
+:root:not([data-tema="escuro"]) .pers-card,
+:root:not([data-tema="escuro"]) .pers-item,
+:root:not([data-tema="escuro"]) .pers-caixa,
+:root:not([data-tema="escuro"]) .ed-rolagem,
+:root:not([data-tema="escuro"]) .sd-faixa {
+  background: var(--painel-2) !important;
+  border-color: var(--linha) !important;
+  color: var(--texto) !important;
+}
+:root:not([data-tema="escuro"]) .rv-linha canvas {
+  background: #EAE7DF !important;
+  border: 1px solid var(--linha) !important;
+}
+:root:not([data-tema="escuro"]) .c-aviso,
+:root:not([data-tema="escuro"]) .of-erro,
+:root:not([data-tema="escuro"]) .ci-situacao.falta,
+:root:not([data-tema="escuro"]) .ci-tarefa.erro {
+  background: #FEF3C7 !important;
+  border-color: #F59E0B !important;
+  color: #92400E !important;
+}
+:root:not([data-tema="escuro"]) .rv-st.pend,
+:root:not([data-tema="escuro"]) .rv-st.novo {
+  color: #1D4ED8 !important;
+}
+:root:not([data-tema="escuro"]) .rv-st.mudou,
+:root:not([data-tema="escuro"]) .rv-dur.longo,
+:root:not([data-tema="escuro"]) .rv-dur.curto {
+  color: #B45309 !important;
+}
+:root:not([data-tema="escuro"]) .rv-w:hover {
+  background: #FEF08A !important;
+  color: #16181D !important;
+}
+
+/* Editor de linha do tempo e faixa de sons */
+:root:not([data-tema="escuro"]) .ed-pal:hover {
+  background: rgba(15, 118, 110, 0.14) !important;
+  color: #16181D !important;
+}
+:root:not([data-tema="escuro"]) .ed-pal.mudou {
+  background: rgba(15, 118, 110, 0.22) !important;
+  color: #0D5F59 !important;
+}
+:root:not([data-tema="escuro"]) .ed-som {
+  background: rgba(15, 118, 110, 0.14) !important;
+  border-color: rgba(15, 118, 110, 0.45) !important;
+  color: #0D5F59 !important;
+}
+:root:not([data-tema="escuro"]) .ed-som:hover,
+:root:not([data-tema="escuro"]) .ed-som.sel {
+  background: #0F766E !important;
+  border-color: #0D5F59 !important;
+  color: #FFFFFF !important;
+}
+
+/* Telas de cobertura (Oficina, Boas-vindas) e diálogos nativos */
+:root:not([data-tema="escuro"]) .of-cobertura,
+:root:not([data-tema="escuro"]) .bv-cobertura {
+  background: #F6F5F1 !important;
+  color: #16181D !important;
+}
+:root:not([data-tema="escuro"]) .of-etapas li.feita i {
+  color: #FFFFFF !important;
+}
+:root:not([data-tema="escuro"]) .aviso-app {
+  background: #FFFFFF !important;
+  color: #16181D !important;
+  border-color: var(--linha) !important;
+  box-shadow: 0 20px 50px rgba(22, 24, 29, 0.18) !important;
+}
+:root:not([data-tema="escuro"]) .aviso-app::backdrop {
+  background: rgba(22, 24, 29, 0.42) !important;
+}
+:root:not([data-tema="escuro"]) .cartao-mini,
+:root:not([data-tema="escuro"]) .cu-mini,
+:root:not([data-tema="escuro"]) .tr-card .tela-tr,
+:root:not([data-tema="escuro"]) .miniatura {
+  background: #EFECE6 !important;
+  border-color: var(--linha) !important;
+}
+:root:not([data-tema="escuro"]) .leg-tutorial {
+  background: #EFECE6 !important;
+  background-image: linear-gradient(rgba(15, 118, 110, 0.08) 2px, transparent 2px),
+                    linear-gradient(90deg, rgba(15, 118, 110, 0.08) 2px, transparent 2px) !important;
+}
+:root:not([data-tema="escuro"]) .leg-tutorial .janela {
+  border-color: #0F766E !important;
+  background: #FFFFFF !important;
+}
+:root:not([data-tema="escuro"]) .modal {
+  background: rgba(22, 24, 29, 0.55) !important;
+  backdrop-filter: blur(6px);
+}
+:root:not([data-tema="escuro"]) .modal > .caixa,
+:root:not([data-tema="escuro"]) .modal .cartao,
+:root:not([data-tema="escuro"]) .modal-conteudo {
+  background: #FFFFFF !important;
+  color: #16181D !important;
+  border-color: var(--linha) !important;
+}
+:root:not([data-tema="escuro"]) select,
+:root:not([data-tema="escuro"]) option,
+:root:not([data-tema="escuro"]) input,
+:root:not([data-tema="escuro"]) textarea {
+  background-color: #FFFFFF;
+  color: #16181D;
+}
+:root:not([data-tema="escuro"]) pre,
+:root:not([data-tema="escuro"]) code {
+  background: #EFECE6;
+  color: #16181D;
+}

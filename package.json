@@ -1,6 +1,6 @@
 {
   "name": "kaiten-studio",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": true,
   "description": "Kaiten Studio — editor de vídeos verticais para redes sociais (roda local, com o Claude Code)",
   "type": "module",
