@@ -12,23 +12,23 @@
 <link rel="stylesheet" href="/midia.css">
 <link rel="stylesheet" href="/programa.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --verde: #22F23C;
-    --verde-2: #18D332;
-    --verde-fundo: rgba(34, 242, 60, .08);
-    --verde-borda: rgba(34, 242, 60, .35);
-    --preto: #000;
-    --fundo: #050605;
-    --painel: #0c0e0c;
-    --painel-2: #121512;
-    --linha: #1d231e;
-    --texto: #f4f5f4;
-    --texto-2: #b3bcb4;
-    --texto-3: #8f998f;
-    --vermelho: #ff4d4d;
-    --amarelo: #FFE500;
+    --verde: #0F766E;
+    --verde-2: #0D5F59;
+    --verde-fundo: rgba(15, 118, 110, .08);
+    --verde-borda: rgba(15, 118, 110, .28);
+    --preto: #FFFFFF;
+    --fundo: #F6F5F1;
+    --painel: #FFFFFF;
+    --painel-2: #EFECE6;
+    --linha: #E5E2DA;
+    --texto: #16181D;
+    --texto-2: #525866;
+    --texto-3: #838A98;
+    --vermelho: #C81E1E;
+    --amarelo: #B45309;
     --raio: 14px;
   }
   * { box-sizing: border-box; }
@@ -509,10 +509,29 @@
 
 <aside class="lateral">
   <div class="lateral-topo">
-    <div class="logo" role="img" aria-label="Kaiten Studio"></div>
-    <button class="lateral-recolher" id="lateral-recolher" title="Recolher o menu (só ícones)" aria-label="Recolher o menu">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
-    </button>
+    <div class="logo" role="img" aria-label="Kaiten Studio">
+      <svg class="ks-marca-ico" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="40" height="40" rx="10" fill="#16181D"/>
+        <circle cx="20" cy="20" r="12.5" stroke="rgba(255,255,255,0.14)" stroke-width="2.4"/>
+        <path d="M11.2 28.8A12.5 12.5 0 0 1 28.5 10.9" stroke="#F6F5F1" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M32.4 18.5A12.5 12.5 0 0 1 16.5 32" stroke="#14B8A6" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="14.5" y="13.5" width="2.8" height="13" rx="1.1" fill="#F6F5F1"/>
+        <path d="M18.2 19.8L24.5 13.5H27.2L20.8 20L18.2 19.8Z" fill="#F6F5F1"/>
+        <path d="M19.8 19.6L22.5 19.2L27.4 26.5H24.4L19.8 19.6Z" fill="#14B8A6"/>
+      </svg>
+      <div class="ks-marca-txt">
+        <strong>KAITEN</strong>
+        <small>STUDIO</small>
+      </div>
+    </div>
+    <div class="lateral-acoes-topo">
+      <button class="lateral-tema" id="alternar-tema" title="Mudar para tema escuro" aria-label="Mudar para tema escuro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="lateral-recolher" id="lateral-recolher" title="Recolher o menu (só ícones)" aria-label="Recolher o menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
+      </button>
+    </div>
   </div>
   <button class="lateral-busca" id="abrir-paleta" title="Ir para qualquer tela (Ctrl+K)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
