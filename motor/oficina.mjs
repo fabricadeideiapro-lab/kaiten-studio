@@ -5,7 +5,7 @@
 //                                                       fazer; com 10 se fez alguma coisa e já abriu o programa)
 // Enquanto trabalha, responde no MESMO endereço do programa (127.0.0.1:4610) só com o andamento: a janela que já estava aberta
 // mostra as etapas e recarrega quando o programa volta. O trabalho roda em outro processo, que avisa com "@@ETAPA id" e
-// "@@FALHA texto" (bibliotecas.mjs). Só Node puro. Registro em %APPDATA%\KaitenStudio\oficina.log.
+// "@@FALHA texto" (bibliotecas.mjs). Só Node puro. Registro em %APPDATA%\Kaiten Studio\oficina.log.
 // =====================================================================================
 import fs from 'node:fs';
 import http from 'node:http';

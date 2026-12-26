@@ -152,7 +152,7 @@ export async function baixarGoogle(familia, peso = 400, italico = false) {
   if (!/^[\p{L}\p{N} ]{2,60}$/u.test(familia)) throw new Error('Nome de fonte inválido.');
   // sem cabeçalho de navegador o Google devolve .ttf com o peso já fixo (não variável)
   const eixo = italico ? `ital,wght@1,${peso}` : `wght@${peso}`;
-  const css = await fetch(`https://fonts.googleapis.com/css2?family=${encodeURIComponent(familia).replace(/%20/g, '+')}:${eixo}`, { headers: { 'User-Agent': 'KaitenStudio' } });
+  const css = await fetch(`https://fonts.googleapis.com/css2?family=${encodeURIComponent(familia).replace(/%20/g, '+')}:${eixo}`, { headers: { 'User-Agent': 'Kaiten Studio' } });
   if (!css.ok) throw new Error(`O Google Fonts não tem "${familia}" no peso ${peso}${italico ? ' itálico' : ''}. Confira o nome em fonts.google.com.`);
   const url = (await css.text()).match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.ttf)\)/)?.[1];
   if (!url) throw new Error('Não achei o arquivo .ttf dessa fonte.');

@@ -1,7 +1,7 @@
 // =====================================================================================
 // Kaiten Studio — baixar vídeo por LINK (YouTube, Twitch, Kick e os outros sites que o yt-dlp aceita) para os Cortes.
 // Usa o yt-dlp.exe (programa de linha de comando; roda sozinho, não precisa instalar Python). Ele fica em
-// %APPDATA%\KaitenStudio\bin\ (fora do pacote), é baixado do GitHub oficial no 1º uso e atualizado a cada 7 dias
+// %APPDATA%\Kaiten Studio\bin\ (fora do pacote), é baixado do GitHub oficial no 1º uso e atualizado a cada 7 dias
 // (os sites mudam e o yt-dlp antigo para de funcionar).
 // Responsabilidade do usuário: usar com vídeos/lives dele ou com permissão do dono (avisado na tela).
 //
@@ -15,7 +15,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ffmpeg, resolverPasta } from './dependencias.mjs';
 
-export const PASTA_BIN = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'KaitenStudio', 'bin');
+export const PASTA_BIN = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'Kaiten Studio', 'bin');
 export const EXE = path.join(PASTA_BIN, process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp');
 const URL_EXE = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/' + (process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp');
 const ATUALIZAR_DIAS = 7;

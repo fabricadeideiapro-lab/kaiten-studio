@@ -1,6 +1,6 @@
 // Kaiten Studio — abrir como PROGRAMA (janela própria), e não como aba do navegador.
 // Usa o "modo aplicativo" do Edge (ou Chrome): janela sem abas e sem barra de endereço, com perfil próprio em
-// %APPDATA%\KaitenStudio\janela (não mistura com o navegador do usuário; lembra tamanho e posição da janela).
+// %APPDATA%\Kaiten Studio\janela (não mistura com o navegador do usuário; lembra tamanho e posição da janela).
 // Também: vigia se a janela foi fechada (a página manda um "estou aqui" a cada 4 s) para o programa fechar junto,
 // e cria o ícone + o atalho na Área de Trabalho.
 import fs from 'node:fs';
@@ -77,9 +77,9 @@ export function garantirIcone({ RAIZ, ffmpeg }) {
   const fonte = ['exo-2-900.ttf', 'russo-one-400.ttf', 'ariblk.ttf'].map((f) => path.join(RAIZ, 'fontes', f)).find((f) => fs.existsSync(f));
   if (!fonte) return null;
   const f = fonte.replace(/\\/g, '/').replace(/:/g, '\\:');
-  const filtro = `color=c=0x0E1116:s=256x256,format=rgba,drawbox=x=10:y=10:w=236:h=236:color=0x14B8A6@0.16:t=fill,`
-    + `drawbox=x=10:y=10:w=236:h=236:color=0x14B8A6@0.85:t=6,`
-    + `drawtext=fontfile='${f}':text='K':fontsize=190:fontcolor=0x14B8A6:x=(w-tw)/2:y=(h-th)/2+6:shadowcolor=0x14B8A6@0.5:shadowx=0:shadowy=0`;
+  const filtro = `color=c=0x050605:s=256x256,format=rgba,drawbox=x=10:y=10:w=236:h=236:color=0x22F23C@0.16:t=fill,`
+    + `drawbox=x=10:y=10:w=236:h=236:color=0x22F23C@0.85:t=6,`
+    + `drawtext=fontfile='${f}':text='V':fontsize=190:fontcolor=0x22F23C:x=(w-tw)/2:y=(h-th)/2+6:shadowcolor=0x22F23C@0.5:shadowx=0:shadowy=0`;
   const r1 = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', filtro, '-frames:v', '1', png], { windowsHide: true });
   if (r1.status !== 0) return null;
   const r2 = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', png, '-vf', 'scale=256:256', ico], { windowsHide: true });
@@ -90,9 +90,8 @@ export function garantirIcone({ RAIZ, ffmpeg }) {
 export function criarAtalho({ RAIZ, ico }) {
   if (process.platform !== 'win32' || process.env.KAITEN_SEM_ATALHO === '1') return null; // KAITEN_SEM_ATALHO=1: testes numa cópia do programa
   const bat = path.join(RAIZ, 'Abrir Kaiten Studio.bat');
-  const ps = `Unblock-File -Path $env:VE_BAT -ErrorAction SilentlyContinue;
-$d=[Environment]::GetFolderPath('Desktop'); $l=Join-Path $d 'Kaiten Studio.lnk';
-$s=(New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath=$env:ComSpec; $s.Arguments='/c "' + $env:VE_BAT + '"'; $s.WorkingDirectory=$env:VE_RAIZ;
+  const ps = `$d=[Environment]::GetFolderPath('Desktop'); $l=Join-Path $d 'Kaiten Studio.lnk';
+$s=(New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath=$env:VE_BAT; $s.WorkingDirectory=$env:VE_RAIZ;
 $s.WindowStyle=7; $s.Description='Kaiten Studio'; if ($env:VE_ICO) { $s.IconLocation=$env:VE_ICO + ',0' }; $s.Save(); Write-Output $l`;
   const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps],
     { encoding: 'utf8', windowsHide: true, env: { ...process.env, VE_BAT: bat, VE_RAIZ: RAIZ, VE_ICO: ico || '' } });

@@ -16,9 +16,9 @@ export function ligarAvisos(sim) { fs.mkdirSync(PASTA_APP, { recursive: true });
 
 // os textos vão por variável de ambiente e entram no aviso como TEXTO (título de vídeo com aspas, & ou < não quebra nada)
 const PS = `$ErrorActionPreference='Stop'
-$k='HKCU:\\Software\\Classes\\AppUserModelId\\KaitenStudio'
+$k='HKCU:\\Software\\Classes\\AppUserModelId\\Kaiten Studio'
 if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }
-Set-ItemProperty -Path $k -Name DisplayName -Value 'Kaiten Studio'
+Set-ItemProperty -Path $k -Name DisplayName -Value 'KaitenStudio'
 if ($env:VE_ICONE) { Set-ItemProperty -Path $k -Name IconUri -Value $env:VE_ICONE }
 [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType=WindowsRuntime] | Out-Null
 $x=[Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)

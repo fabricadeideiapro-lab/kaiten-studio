@@ -972,3 +972,52 @@ input[type=range] { accent-color: var(--verde); }
   background: #EFECE6;
   color: #16181D;
 }
+
+/* =====================================================================================
+   Kaiten Studio 3.0.0 — Tokens de escala e Modo Claro para Início, Gerar Voz e Thumb IA
+   ===================================================================================== */
+:root {
+  --canto-m: 12px;
+  --canto-g: 16px;
+  --letra-p: 13px;
+  --letra-n: 15px;
+  --letra-m: 17px;
+  --letra-g: 20px;
+  --letra-gg: 28px;
+}
+:root:not([data-tema="escuro"]) .menu-sub {
+  border-left-color: var(--linha) !important;
+}
+:root:not([data-tema="escuro"]) body.menu-mini .menu-sub {
+  background: var(--painel-2) !important;
+}
+:root:not([data-tema="escuro"]) .ini-cartao,
+:root:not([data-tema="escuro"]) .ini-video,
+:root:not([data-tema="escuro"]) .mais-opcoes {
+  background: #FFFFFF !important;
+  border-color: var(--linha) !important;
+  color: var(--texto) !important;
+}
+:root:not([data-tema="escuro"]) .ini-cartao:hover,
+:root:not([data-tema="escuro"]) .ini-video:hover,
+:root:not([data-tema="escuro"]) .mais-opcoes:hover {
+  background: var(--painel-2) !important;
+  border-color: var(--verde-borda) !important;
+}
+:root:not([data-tema="escuro"]) .ini-mini {
+  background: #EFECE6 !important;
+  color: var(--texto-2) !important;
+}
+:root:not([data-tema="escuro"]) .formulario > .acoes:has(> .enviar, > #r-gerar) {
+  background: rgba(246, 245, 241, 0.96) !important;
+  border-top-color: var(--linha) !important;
+  backdrop-filter: blur(8px);
+}
+:root:not([data-tema="escuro"]) .falta-item {
+  border-color: rgba(180, 83, 9, 0.40) !important;
+  background: #FEF3C7 !important;
+  color: #92400E !important;
+}
+:root:not([data-tema="escuro"]) .falta-item:hover {
+  background: #FDE68A !important;
+}

@@ -11,12 +11,13 @@
 // =====================================================================================
 import { fileURLToPath } from 'node:url';
 import { carregarPremium } from './premium.mjs';
+import { somarEstilos } from './estilos.mjs';
 
 // O PROGRAMA traz só o básico: a paleta Kaiten, o estilo Explicativo e o corte seco.
 // Estilos, paletas e transições prontos vêm do KIT PREMIUM (premium\visuais.mjs) ou são criados pelo usuário
 // (menu Importar biblioteca / Estilos de vídeo → o Claude acrescenta aqui, nas listas abaixo).
 export const PALETAS = {
-  kaiten:  { nome: 'Kaiten (obsidiana e jade)', fundo: ['#0E1116', '#0b160d'], acento: '#14B8A6', acento2: '#FFE500', texto: '#FFFFFF', fraco: '#9DB5A1', card: 'rgba(255,255,255,0.06)', borda: 'rgba(34,242,60,0.55)', grade: 'rgba(34,242,60,0.06)' },
+  kaiten:  { nome: 'Kaiten (preto e verde)', fundo: ['#050605', '#0b160d'], acento: '#22F23C', acento2: '#FFE500', texto: '#FFFFFF', fraco: '#9DB5A1', card: 'rgba(255,255,255,0.06)', borda: 'rgba(34,242,60,0.55)', grade: 'rgba(34,242,60,0.06)' },
 };
 export const PALETA_PADRAO = 'kaiten';
 
@@ -52,6 +53,8 @@ if (KIT) {
   Object.assign(TRANSICOES, KIT.TRANSICOES || {});
   if (KIT.TRANSICOES_MISTURA) TRANSICOES_MISTURA = KIT.TRANSICOES_MISTURA;
 }
+// ---------- estilos importados prontos (.zip → estilos\<id>\, motor\estilos.mjs)
+somarEstilos(ESTILOS, PALETAS);
 // transição padrão: a do estilo; sem o kit, o corte seco
 export const TRANSICAO_PADRAO = TRANSICOES.deslizar ? 'deslizar' : 'corte';
 

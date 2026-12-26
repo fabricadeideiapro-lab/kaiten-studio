@@ -16,7 +16,7 @@ A escolha vale para tudo que o app pede à IA: Editar agora, ajustes, cortes (e 
   - Entrar: o programa da IA roda escondido (medido: `claude auth login`, `codex login` e `agy login` não precisam de terminal), abre a página
     oficial sozinho; a tela mostra o endereço, pergunta a cada 3 s se conectou e, no Claude (ou `agy login --no-browser`), aceita colar o código.
     O código vai pela entrada do programa e nunca é registrado.
-  - Gemini CLI: chave da API no cofre do Windows (`%APPDATA%\KaitenStudio\ias\cofre.dat`); só o processo do Gemini recebe (`ambiente()`).
+  - Gemini CLI: chave da API no cofre do Windows (`%APPDATA%\Kaiten Studio\ias\cofre.dat`); só o processo do Gemini recebe (`ambiente()`).
   - Sair da conta vale para o computador inteiro: a tela avisa antes.
 - Pelo terminal ainda dá: **`motor\entrar-ia.mjs --ia <id>`**. O `entrar-ia` confere se a conta já está conectada (`conectadoIA`: `claude auth status`,
   `codex login status`, `agy login --status`; Gemini = `%USERPROFILE%\.gemini\oauth_creds.json` ou `GEMINI_API_KEY`) e, se não
@@ -27,18 +27,17 @@ A escolha vale para tudo que o app pede à IA: Editar agora, ajustes, cortes (e 
   (`irm ... | iex`) alguns antivírus barram e o cmd mostra só "Acesso negado.". Se falhar, tenta o winget (`Google.AntigravityCLI`,
   `Anthropic.ClaudeCode`); se nem assim, avisa que NÃO instalou e mostra o que fazer (nunca mandar entrar na conta sem o comando existir).
 
-## Mostrador de uso (tokens e cota)
-- Menu lateral, abaixo do esforço ("Uso da conta", `GET /api/ia/uso` → `usoIA()`): quanto já foi usado da conta e os tokens que o
-  Kaiten Studio gastou hoje e em 7 dias com a IA escolhida. Atualiza ao abrir, ao trocar de IA, a cada 1 min e quando uma edição termina.
+## Mostrador de uso da conta
+- Menu lateral, abaixo do esforço ("Uso da conta", `GET /api/ia/uso` → `usoIA()`): quanto já foi usado da conta da IA
+  escolhida, em porcentagem. Atualiza ao abrir, ao trocar de IA, a cada 1 min e quando uma edição termina.
 - Quanto sobra da conta, **ao vivo** (o mesmo número do app do Claude, contando o gasto fora do Kaiten Studio; cache de 2 min, uma busca
   por vez): **Claude** = `claude -p /usage` (o Claude Code responde sozinho, sem chamar o modelo: custo 0, 0 tokens; `lerUsoClaude()` lê
   o texto "Current session/week ... % used ... resets ..."). Só roda se o init listar o comando `usage` (Claude Code antigo mandaria
   "/usage" ao modelo e gastaria cota). O `rate_limit_event` do fim de cada tarefa também atualiza. `allowed_warning` (passou de 75%)
   não é limite atingido. **Antigravity** = `agy usage --json` (semana, não gasta cota). **Codex e Gemini CLI** não informam (o mostrador
   diz isso). Sem resposta ao vivo, a tela mostra o último número guardado com a data e a hora da medição.
-- Tokens = entrada + cache (releitura, barata) + saída, somados ao vivo na tarefa (evento `tokens` do `rodarIA`) e trocados pelo total
-  que a IA manda no fim. Guardados em `projetos\uso-ia.json` (por dia e por IA, 90 dias). A janela de acompanhar a edição mostra os
-  tokens da tarefa ("até agora" enquanto roda) e a previsão mostra a mediana das edições do mesmo tipo **da mesma IA**.
+- **A tela não mostra tokens** (o total soma a releitura do cache e assustava sem dizer quanto pesou na cota). O evento `tokens` do
+  `rodarIA` continua guardado na tarefa (`claude.json`) e no histórico, só para consulta.
 
 ## Planos grátis (para testar sem pagar)
 - **Antigravity**: plano individual grátis com cota semanal (conta Google pessoal). É o caminho para testar de graça.
@@ -70,6 +69,7 @@ A escolha vale para tudo que o app pede à IA: Editar agora, ajustes, cortes (e 
 - As outras IAs **não leem o CLAUDE.md nem têm a ferramenta Skill**: no modo agente o pedido começa com um preâmbulo
   (`PREAMBULO_OUTRAS`) mandando ler o CLAUDE.md e tratar "use a skill X" como "leia `.claude\skills\X\SKILL.md`".
 - Opção que depende da versão do programa só entra se o `--help` dele mostrar (`temOpcao`): opção desconhecida = erro e nada roda.
+- Modo **imagem** (Claude por código, Antigravity e Codex; "Criar com IA" da Thumbnail, `interface\imagem-ia.mjs`): ver `.claude\docs\thumbnail-gravar.md`.
 - Modelos do Codex e do Antigravity vêm do próprio programa (`codex debug models`, `agy models`); sem eles, só "Padrão da conta".
 - Gemini CLI não escolhe esforço (o seletor fica desligado).
 

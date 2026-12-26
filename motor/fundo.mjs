@@ -26,6 +26,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { exigirFfmpeg, resolverPasta, RAIZ } from './dependencias.mjs';
 import { MODELO_ROSTO } from './rosto.mjs';
+import { andar } from './andamento.mjs';
 
 const FFMPEG = exigirFfmpeg();
 const req = createRequire(path.join(RAIZ, 'package.json'));
@@ -78,7 +79,10 @@ const ENQ = `${crop}fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=incre
 const SW = HORIZ ? 640 : 360, SH = HORIZ ? 360 : 640;
 const MW = HORIZ ? 384 : 224, MH = HORIZ ? 224 : 384;
 const t0 = Date.now(), seg = () => Math.round((Date.now() - t0) / 1000);
-const progresso = (d) => console.log('PROGRESSO ' + JSON.stringify({ ...d, segundos: seg() }));
+const progresso = (d) => {
+  console.log('PROGRESSO ' + JSON.stringify({ ...d, segundos: seg() }));
+  andar(d.etapa === 'analise' ? 'Recortando a pessoa' : 'Montando o fundo novo', d.pct, { pasta: PASTA, restante: d.restante, depois: d.etapa === 'analise' ? null : 0, tipo: 'preparo' });
+};
 
 // ------------------------------------------------------------------ não refaz o que já está pronto
 const CHAVE = JSON.stringify({ v: 3, ENTRADA, crop, W, H, TIPO, ROSTO, MARCA, limpeza: +OPC.limpeza || 0, margem: OPC.margem ?? 1.5, bloco: OPC.bloco || 0, tam: fs.statSync(ARQ).size, mt: Math.round(fs.statSync(ARQ).mtimeMs) });
@@ -221,7 +225,7 @@ async function montarFundo() {
   ${circuito(-1)}${circuito(1)}
   ${canto(m, m, 1, 1)}${canto(W - m, m, -1, 1)}${canto(m, H - m, 1, -1)}${canto(W - m, H - m, -1, -1)}
   <g font-family="Consolas, 'Courier New', monospace" font-size="${Math.round(Math.min(W, H) * 0.026)}" fill="${g}" fill-opacity="0.85">
-    <text x="${W - 70}" y="${H * 0.10}" text-anchor="end">${MARCA ? 'SYS://KAITEN_STUDIO' : 'SYS://CAM_FEED'}</text>
+    <text x="${W - 70}" y="${H * 0.10}" text-anchor="end">${MARCA ? 'SYS://KAITEN_EDITOR' : 'SYS://CAM_FEED'}</text>
     <text x="${W - 70}" y="${H * 0.10 + Math.min(W, H) * 0.036}" text-anchor="end">STATUS: ONLINE ●</text>
     <text x="70" y="${H - 70}">CAM_01 // ${HORIZ ? '1080P' : '9:16'}</text>
     <text x="${W - 70}" y="${H - 70}" text-anchor="end">${MARCA ? 'KAITEN // ' : ''}REC ●</text>

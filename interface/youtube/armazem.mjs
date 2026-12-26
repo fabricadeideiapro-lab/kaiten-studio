@@ -1,5 +1,5 @@
 // Módulo YouTube — onde ficam os dados locais (SQLite nativo do Node: node:sqlite).
-// Pasta: %APPDATA%\KaitenStudio\youtube\ (fora da pasta do programa: não vai no pacote de venda e
+// Pasta: %APPDATA%\Kaiten Studio\youtube\ (fora da pasta do programa: não vai no pacote de venda e
 // sobrevive a reinstalar). KAITEN_YT_DADOS troca a pasta (usado nos testes).
 // Tokens e credenciais NUNCA ficam aqui: vão no cofre (cofre.mjs).
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import path from 'node:path';
 
 export function pastaDados() {
   const p = process.env.KAITEN_YT_DADOS
-    || path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'KaitenStudio', 'youtube');
+    || path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'Kaiten Studio', 'youtube');
   fs.mkdirSync(p, { recursive: true });
   return p;
 }

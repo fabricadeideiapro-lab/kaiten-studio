@@ -1,12 +1,9 @@
-// Kaiten Studio — comportamento do tema: alternância Claro/Escuro (padrão Claro), menu recolhível (lembrado no navegador),
-// dica dos ícones no menu recolhido, item ativo sempre visível no menu e paleta "Ir para…" (Ctrl+K).
-// Carregado por último (usa $, $$, irPara, YT).
+// Kaiten Studio — comportamento do tema: menu recolhível (lembrado no navegador), dica dos ícones no menu recolhido,
+// item ativo sempre visível no menu e a paleta "Ir para…" (Ctrl+K). Carregado por último (usa $, $$, irPara, YT).
 (() => {
   const corpo = document.body;
-  const raiz = document.documentElement;
-  const sem = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
   /* ---------- alternância de tema Claro (padrão) / Escuro ---------- */
+  const raiz = document.documentElement;
   const botaoTema = $('#alternar-tema');
   const ICO_LUA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
   const ICO_SOL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
@@ -24,23 +21,21 @@
   let temaInicial = 'claro';
   try { if (localStorage.getItem('kaiten-tema') === 'escuro') temaInicial = 'escuro'; } catch {}
   aplicarTema(temaInicial);
-  if (botaoTema) {
-    botaoTema.onclick = () => aplicarTema(raiz.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro');
-  }
+  if (botaoTema) botaoTema.onclick = () => aplicarTema(raiz.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro');
+
+  const sem = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
   /* ---------- menu recolhido (só ícones) ---------- */
   const ehMini = () => corpo.classList.contains('menu-mini');
   const botaoRecolher = $('#lateral-recolher');
-  const marcarRecolher = () => { if (botaoRecolher) botaoRecolher.title = ehMini() ? 'Abrir o menu' : 'Recolher o menu (só ícones)'; };
+  const marcarRecolher = () => { botaoRecolher.title = ehMini() ? 'Abrir o menu' : 'Recolher o menu (só ícones)'; };
   try { if (localStorage.getItem('kaiten-menu-mini') === '1') corpo.classList.add('menu-mini'); } catch {}
   marcarRecolher();
-  if (botaoRecolher) {
-    botaoRecolher.onclick = () => {
-      corpo.classList.toggle('menu-mini');
-      try { localStorage.setItem('kaiten-menu-mini', ehMini() ? '1' : '0'); } catch {}
-      marcarRecolher(); dica.classList.add('escondido');
-    };
-  }
+  botaoRecolher.onclick = () => {
+    corpo.classList.toggle('menu-mini');
+    try { localStorage.setItem('kaiten-menu-mini', ehMini() ? '1' : '0'); } catch {}
+    marcarRecolher(); dica.classList.add('escondido');
+  };
 
   /* ---------- nome limpo de cada item (sem "NOVO" e contadores) + dica no menu recolhido ---------- */
   const dica = document.createElement('div');
@@ -48,25 +43,33 @@
   corpo.append(dica);
   const nomeDo = (b) => { const c = b.cloneNode(true); c.querySelectorAll('.novo, .contador, .selo, svg').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
   const itens = $$('.menu-item[data-tela]').map((b) => {
-    let grupo = '', el = b.previousElementSibling;
-    while (el && !el.classList.contains('menu-titulo')) el = el.previousElementSibling;
-    if (el) grupo = el.textContent.trim();
-    const it = { botao: b, tela: b.dataset.tela, nome: nomeDo(b), grupo, icone: b.querySelector('svg')?.outerHTML || '' };
-    b.setAttribute('aria-label', it.nome);
+    const pai = b.closest('.menu-sub')?.previousElementSibling, grupo = pai ? nomeDo(pai) : '';
+    return { botao: b, tela: b.dataset.tela, nome: nomeDo(b), grupo, icone: b.querySelector('svg')?.outerHTML || '' };
+  });
+  for (const b of $$('#lateral-nav .menu-item')) {
+    const nome = nomeDo(b);
+    b.setAttribute('aria-label', nome);
     b.addEventListener('mouseenter', () => {
       if (!ehMini()) return;
       const r = b.getBoundingClientRect();
-      dica.textContent = it.nome; dica.style.top = `${r.top + r.height / 2}px`; dica.style.left = `${r.right + 12}px`;
+      dica.textContent = nome; dica.style.top = `${r.top + r.height / 2}px`; dica.style.left = `${r.right + 12}px`;
       dica.classList.remove('escondido');
     });
     b.addEventListener('mouseleave', () => dica.classList.add('escondido'));
-    return it;
-  });
+  }
+
+  /* ---------- grupos do menu: só um aberto por vez; a tela atual abre o grupo dela ---------- */
+  const grupos = $$('.menu-grupo');
+  const abrirGrupo = (qual) => grupos.forEach((g) => g.setAttribute('aria-expanded', g === qual));
+  grupos.forEach((g) => { g.onclick = () => abrirGrupo(g.getAttribute('aria-expanded') === 'true' ? null : g); });
 
   /* ---------- ao trocar de tela, o item ativo fica visível no menu ---------- */
   const irOriginal = irPara;
   irPara = function (tela) { // eslint-disable-line no-global-assign
     irOriginal(tela);
+    const dela = $(`.menu-item[data-tela="${tela}"]`);
+    if (dela) abrirGrupo(dela.closest('.menu-sub')?.previousElementSibling || null); // tela sem item no menu (Pedido salvo): fica como está
+    // rola só o menu (scrollIntoView rolaria também a página, que não tem rolagem própria)
     const nav = $('#lateral-nav'), it = $('.menu-item.ativo');
     if (nav && it) { const t = it.offsetTop - nav.offsetTop, b = t + it.offsetHeight; if (t < nav.scrollTop) nav.scrollTo({ top: t - 30, behavior: 'smooth' }); else if (b > nav.scrollTop + nav.clientHeight) nav.scrollTo({ top: b - nav.clientHeight + 30, behavior: 'smooth' }); }
   };
@@ -74,21 +77,25 @@
   /* ---------- janela do programa (aberto pelo atalho: ?janela=1) ---------- */
   if (new URLSearchParams(location.search).has('janela')) {
     const SES = document.querySelector('meta[name="kaiten-sessao"]')?.content || '';
+    // "estou aberta": o programa fecha sozinho quando a janela fecha
+    // se o programa fechou (a janela ficou aberta sozinha), avisa em vez de mostrar telas e vídeos vazios
     let falhas = 0, caixa = null;
     const fechado = (sim) => {
       if (sim && !caixa) {
         caixa = document.createElement('div');
-        caixa.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(22,24,29,.88);backdrop-filter:blur(8px);color:#F6F5F1;font:600 18px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;text-align:center;padding:40px';
-        caixa.innerHTML = '<div style="max-width:460px;background:#15181E;border:1px solid #252A34;border-radius:16px;padding:32px">O Kaiten Studio foi fechado e esta janela ficou aberta sozinha.<br>Por isso os vídeos não aparecem.<br><br><span style="color:#14B8A6">Feche esta janela e abra de novo pelo atalho Kaiten Studio.</span></div>';
+        caixa.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85);color:#fff;font:600 20px/1.5 system-ui,sans-serif;text-align:center;padding:40px';
+        caixa.innerHTML = '<div>⚠ O Kaiten Studio foi fechado e esta janela ficou aberta sozinha.<br>Por isso os vídeos não aparecem.<br><br><span style="color:#22F23C">Feche esta janela e abra de novo pelo atalho Kaiten Studio.</span></div>';
         document.body.appendChild(caixa);
       } else if (!sim && caixa) { caixa.remove(); caixa = null; location.reload(); }
     };
-    const sinal = () => fetch('/api/janela/sinal', { method: 'POST', keepalive: true })
+    const sinal = () => fetch(`/api/janela/sinal?foco=${!document.hidden && document.hasFocus() ? 1 : 0}`, { method: 'POST', keepalive: true })
       .then((r) => { if (!r.ok) throw 0; falhas = 0; fechado(false); })
       .catch(() => { if (++falhas >= 2 && !window.KAITEN_OFICINA) fechado(true); });
     sinal(); setInterval(sinal, 4000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) sinal(); });
+    document.addEventListener('visibilitychange', () => sinal());
+    addEventListener('blur', () => sinal()); // saiu da frente: o aviso do Windows já pode aparecer
     addEventListener('pagehide', () => navigator.sendBeacon('/api/janela/saiu'));
+    // links de fora (passo a passo do Google, da Meta...) abrem no navegador do usuário, onde ele já está logado
     document.addEventListener('click', (e) => {
       const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented) return;
       let u; try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
@@ -101,8 +108,9 @@
 
   /* ---------- paleta "Ir para…" (Ctrl+K) ---------- */
   const APELIDOS = {
+    inicio: 'comeco principal home ultimos videos o que fazer',
     novo: 'editar video legenda cortar', cortes: 'clipes shorts podcast live longo', cortesanim: 'cortes animado em pe vertical shorts horizontal blocos desenhar de novo', tutorial: 'gravacao de tela passo a passo',
-    lista: 'meus projetos pastas prontos', voz: 'audio narracao ruido limpar', gravar: 'teleprompter microfone gravar voz',
+    lista: 'meus projetos pastas prontos', voz: 'audio narracao ruido limpar', gravar: 'teleprompter microfone gravar voz', gerarvoz: 'texto em fala tts narrador ia locutor sintetica falar gerar narracao',
     fontes: 'letras tipografia', sons: 'audio musica musicas efeitos sonoros trilha biblioteca de audio importar som whoosh', transicoes: 'efeitos troca de cena', biblioteca: 'estilo importar exemplo', estilos: 'biblioteca de estilos molde ajustar ajuste variacao modelo',
     roteiro: 'texto ideia script', animado: 'do zero motion explicativo 3d', carrossel: 'instagram post slides imagens feed stories',
     thumb: 'thumbnail capa miniatura youtube imagem', marca: 'brand kit logo cores identidade vinheta abertura encerramento', youtube: 'canal metricas upload seo comentarios',
@@ -116,9 +124,8 @@
   const iconeYt = itens.find((i) => i.tela === 'youtube')?.icone || '';
   const destinos = [
     ...itens.map((i) => ({ ...i, busca: sem(`${i.nome} ${i.grupo} ${APELIDOS[i.tela] || ''}`), ir: () => irPara(i.tela) })),
-    ...ABAS_YT.map(([aba, nome]) => ({ nome: `YouTube › ${nome}`, grupo: 'Canais', icone: iconeYt, busca: sem(`youtube ${nome} ${aba}`), ir: () => { irPara('youtube'); setTimeout(() => YT.irAba(aba), 50); } })),
-    { nome: 'Alternar tema claro / escuro', grupo: 'Aparência', icone: ICO_SOL, busca: 'tema claro escuro dark light modo aparencia', ir: () => botaoTema && botaoTema.click() },
-    { nome: 'Recolher / abrir o menu', grupo: 'Tela', icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h16"/></svg>', busca: 'menu recolher abrir lateral', ir: () => botaoRecolher && botaoRecolher.click() },
+    ...ABAS_YT.map(([aba, nome]) => ({ nome: `YouTube › ${nome}`, grupo: 'Meu canal', icone: iconeYt, busca: sem(`youtube ${nome} ${aba}`), ir: () => { irPara('youtube'); setTimeout(() => YT.irAba(aba), 50); } })),
+    { nome: 'Recolher / abrir o menu', grupo: 'Tela', icone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h16"/></svg>', busca: 'menu recolher abrir lateral', ir: () => botaoRecolher.click() },
   ];
   const caixa = $('#paleta-cmd'), txt = $('#paleta-txt'), lista = $('#paleta-lista');
   let achados = [], sel = 0;

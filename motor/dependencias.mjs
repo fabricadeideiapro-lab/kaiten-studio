@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // modelos do Whisper (baixados 1x pelo instalador ou no primeiro uso)
-export const PASTA_MODELOS_VOZ = path.join(RAIZ, 'modelos-voz');
+export const PASTA_MODELOS_VOZ = process.env.KAITEN_MODELOS_VOZ || path.join(RAIZ, 'modelos-voz'); // a variável é só dos testes automáticos
 // todos os vídeos (video-*) e narrações (voz-*) ficam juntos em projetos\
 export const PROJETOS = path.join(RAIZ, 'projetos');
 
@@ -34,6 +34,23 @@ export function resolverPasta(nome = '.') {
   if (fs.existsSync(daRaiz)) return daRaiz;
   // pasta nova (ainda não existe): video-*/voz-* nascem em projetos\
   return /^(video|voz)-/i.test(path.basename(nome)) && !nome.includes(path.sep) && !nome.includes('/') ? emProjetos : daRaiz;
+}
+
+/** nome de pasta que ainda não existe: base, base-2, base-3… O número entra DENTRO do limite de letras: se passasse, o slug
+ *  cortava o "-2" fora, o nome nunca ficava livre e o programa travava procurando. existe(id) → true se já tem. */
+export function idLivre(base, existe, max = 60) {
+  let id = base;
+  for (let n = 2; existe(id); n++) { const fim = `-${n}`; id = base.slice(0, max - fim.length).replace(/-+$/, '') + fim; }
+  return id;
+}
+
+/** largura e altura do vídeo como ele APARECE, pelo texto do "ffmpeg -i" → [w, h] ou null. Celular em pé grava "deitado" com
+ *  uma marca de rotação: o ffmpeg mostra o tamanho deitado, mas já entrega os quadros em pé. */
+export function tamanhoVisto(info) {
+  const r = String(info).match(/Video:.*?, (\d{2,5})x(\d{2,5})/);
+  if (!r) return null;
+  const girado = /rotate\s*:\s*(90|270|-90)/.test(info) || /rotation of -?(90|270)/.test(info);
+  return girado ? [+r[2], +r[1]] : [+r[1], +r[2]];
 }
 
 const req = createRequire(path.join(RAIZ, 'package.json'));
@@ -93,30 +110,34 @@ export async function comModeloSaudavel(modelo, carregar, avisar = (t) => consol
 // Aqui cada arquivo vai para .parcial, o tamanho é conferido e só então ganha o nome certo (arquivo pela metade nunca fica).
 export const ARQUIVOS_WHISPER = ['config.json', 'generation_config.json', 'preprocessor_config.json', 'tokenizer.json', 'tokenizer_config.json',
   'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx'];
-export async function baixarModelo(modelo, arquivos, avisar = (t) => console.log(t), aoProgresso = null) { // aoProgresso(bytes deste modelo já baixados)
-  let anteriores = 0;
+// revisao = versão exata no Hugging Face (o padrão é a mais nova); sha256 = { arquivo: assinatura } confere o conteúdo, não só o tamanho;
+// reserva = { modelo, revisao } outro endereço com os mesmos arquivos: entra quando o primeiro falha (só com sha256, para nunca vir outra coisa)
+export async function baixarModelo(modelo, arquivos, avisar = (t) => console.log(t), aoProgresso = null, { revisao = 'main', sha256 = {}, reserva = null } = {}) { // aoProgresso(bytes deste modelo já baixados)
+  let anteriores = 0, vez = 0; const origens = [{ modelo, revisao }, ...(reserva ? [reserva] : [])], tentativas = reserva ? 4 : 3; // o endereço que funcionou continua nos próximos arquivos
   const { Readable, Transform } = await import('node:stream');
   const { pipeline } = await import('node:stream/promises');
+  const { createHash } = await import('node:crypto');
   for (const rel of arquivos) {
     const destino = path.join(PASTA_MODELOS_VOZ, ...String(modelo).split('/'), ...rel.split('/'));
     if (fs.existsSync(destino) && fs.statSync(destino).size > 0) { anteriores += fs.statSync(destino).size; continue; }
     fs.mkdirSync(path.dirname(destino), { recursive: true });
     const parcial = `${destino}.${process.pid}.parcial`; // um por processo: o instalador por trás e uma transcrição podem baixar juntos
     let ultimoErro = null;
-    for (let tentativa = 1; tentativa <= 3; tentativa++) {
+    for (let tentativa = 1; tentativa <= tentativas; tentativa++) {
       try {
-        const r = await fetch(`https://huggingface.co/${modelo}/resolve/main/${rel}`, { headers: { 'User-Agent': 'KaitenStudio' } });
+        const de = origens[vez % origens.length], r = await fetch(`https://huggingface.co/${de.modelo}/resolve/${de.revisao}/${rel}`, { headers: { 'User-Agent': 'Kaiten Studio' } });
         if (!r.ok || !r.body) throw new Error(`o servidor respondeu ${r.status}`);
         const total = +(r.headers.get('content-length') || 0);
-        let feito = 0, proxAviso = 0.25;
+        let feito = 0, proxAviso = 0.25; const soma = createHash('sha256');
         const contar = new Transform({ transform(pedaco, _c, cb) {
-          feito += pedaco.length; aoProgresso?.(anteriores + feito);
+          feito += pedaco.length; soma.update(pedaco); aoProgresso?.(anteriores + feito);
           if (total > 20e6 && feito / total >= proxAviso) { avisar(`    ${rel}: ${Math.round(proxAviso * 100)}%`); proxAviso += 0.25; }
           cb(null, pedaco);
         } });
         await pipeline(Readable.fromWeb(r.body), contar, fs.createWriteStream(parcial)); // espera gravar e fechar
         const tam = fs.statSync(parcial).size;
         if (!tam || (total && tam !== total)) throw new Error(`veio incompleto (${tam} de ${total} bytes)`);
+        if (sha256[rel] && soma.digest('hex') !== sha256[rel]) throw new Error('veio diferente do original');
         try { fs.renameSync(parcial, destino); } catch (e) {
           // outro processo terminou primeiro (e pode estar com o arquivo aberto): vale o dele, se estiver inteiro
           if (!(fs.existsSync(destino) && fs.statSync(destino).size === tam)) throw e;
@@ -126,8 +147,8 @@ export async function baixarModelo(modelo, arquivos, avisar = (t) => console.log
         break;
       } catch (e) {
         ultimoErro = e;
-        fs.rmSync(parcial, { force: true });
-        if (tentativa < 3) { avisar(`    ${rel}: ${e.message}. Tentando de novo...`); await new Promise((ok) => setTimeout(ok, 2000 * tentativa)); }
+        fs.rmSync(parcial, { force: true }); vez++;
+        if (tentativa < tentativas) { avisar(`    ${rel}: ${e.message}. Tentando de novo...`); await new Promise((ok) => setTimeout(ok, 2000 * tentativa)); }
       }
     }
     if (ultimoErro) throw new Error(`não consegui baixar ${modelo}/${rel} (${ultimoErro.message})`);

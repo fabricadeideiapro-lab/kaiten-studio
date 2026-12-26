@@ -15,11 +15,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { idLivre } from './dependencias.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PASTA_MARCAS = path.join(RAIZ, 'projetos', 'marcas');
 export const POSICOES = ['sup-dir', 'sup-esq', 'inf-dir', 'inf-esq'];
-const slug = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+const simples = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const slug = (t) => simples(t).slice(0, 40);
 const cor = (c, padrao) => (/^#[0-9a-f]{6}$/i.test(String(c || '')) ? String(c).toUpperCase() : padrao);
 const pastaDe = (id) => path.join(PASTA_MARCAS, slug(id));
 
@@ -31,7 +33,7 @@ export function lerMarca(id) {
   const arq = (n) => (n && fs.existsSync(path.join(dir, path.basename(n))) ? path.join(dir, path.basename(n)) : null);
   return {
     id: slug(id), nome: m.nome || id, padrao: !!m.padrao,
-    cores: { primaria: cor(m.cores?.primaria, '#0F766E'), secundaria: cor(m.cores?.secundaria, '#FFE500'), texto: cor(m.cores?.texto, '#FFFFFF'), fundo: cor(m.cores?.fundo, '#16181D') },
+    cores: { primaria: cor(m.cores?.primaria, '#22F23C'), secundaria: cor(m.cores?.secundaria, '#FFE500'), texto: cor(m.cores?.texto, '#FFFFFF'), fundo: cor(m.cores?.fundo, '#050605') },
     fontes: { titulo: m.fontes?.titulo || null, texto: m.fontes?.texto || null },
     legenda: m.legenda || null,
     logo: arq(m.logo), logoPos: POSICOES.includes(m.logoPos) ? m.logoPos : 'sup-dir',
@@ -48,16 +50,22 @@ export function listarMarcas() {
 }
 export const marcaPadrao = () => listarMarcas().find((m) => m.padrao) || null;
 
-/** grava (cria ou atualiza). Só os campos conhecidos; arquivos são gravados à parte (salvarArquivo) */
+/** grava: com id = atualiza; sem id = marca NOVA, que nunca pode gravar por cima de outra. Só os campos conhecidos; arquivos
+ *  são gravados à parte (salvarArquivo) */
 export function salvarMarca(dados) {
-  const id = slug(dados.id || dados.nome);
+  let id = slug(dados.id || dados.nome);
   if (!id) throw new Error('Dê um nome para a marca.');
+  if (!dados.id) {
+    const igual = listarMarcas().find((m) => simples(m.nome) === simples(dados.nome));
+    if (igual) throw new Error(`Já existe uma marca chamada "${igual.nome}". Use outro nome, ou clique nela na lista para mudar.`);
+    id = idLivre(id, (x) => fs.existsSync(pastaDe(x)), 40); // nomes compridos que só mudam no fim
+  }
   const dir = pastaDe(id);
   fs.mkdirSync(dir, { recursive: true });
   const antes = lerMarca(id);
   const m = {
     nome: String(dados.nome || id).slice(0, 60), padrao: !!dados.padrao,
-    cores: { primaria: cor(dados.cores?.primaria, '#0F766E'), secundaria: cor(dados.cores?.secundaria, '#FFE500'), texto: cor(dados.cores?.texto, '#FFFFFF'), fundo: cor(dados.cores?.fundo, '#16181D') },
+    cores: { primaria: cor(dados.cores?.primaria, '#22F23C'), secundaria: cor(dados.cores?.secundaria, '#FFE500'), texto: cor(dados.cores?.texto, '#FFFFFF'), fundo: cor(dados.cores?.fundo, '#050605') },
     fontes: { titulo: dados.fontes?.titulo ? path.basename(dados.fontes.titulo) : null, texto: dados.fontes?.texto ? path.basename(dados.fontes.texto) : null },
     legenda: dados.legenda && typeof dados.legenda === 'object' ? dados.legenda : null,
     logo: antes?.arquivos.logo || null, logoPos: POSICOES.includes(dados.logoPos) ? dados.logoPos : 'sup-dir',

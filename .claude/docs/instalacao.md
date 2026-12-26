@@ -35,7 +35,7 @@
   assume o **mesmo endereço** (127.0.0.1:4600) e responde só `GET /api/oficina` (etapas), roda o trabalho em outro processo e abre o programa
   de novo. A janela que já estava aberta mostra as etapas (`oficina.js`) e recarrega; sem janela olhando, abre uma. Nada de console preto.
 - O trabalho avisa com `@@ETAPA id` e `@@FALHA texto` (`etapa()`/`falha()` do `bibliotecas.mjs`). Registro em
-  `%APPDATA%\KaitenStudio\oficina.log`; resultado em `oficina.json` (falhou → faixa no alto do programa).
+  `%APPDATA%\Kaiten Studio\oficina.log`; resultado em `oficina.json` (falhou → faixa no alto do programa).
 - Endereço ainda ocupado depois de 20 s = outro Kaiten Studio aberto: não mexe em nada.
 - **Bibliotecas** (`reinstalarBibliotecas`): `node_modules` vira `node_modules-antigo`, roda `npm ci` e só então a antiga é apagada. Sem internet,
   npm com erro ou arquivo preso = a antiga volta. Nunca rodar `npm ci` direto por cima.

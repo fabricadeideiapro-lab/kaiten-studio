@@ -5,7 +5,7 @@
 // Editar agora, ajustes, cortes (inclusive as rodadas automáticas da live), estilos, roteiro, YouTube, mesclar atualização.
 //
 // Cada IA é um ADAPTADOR: como chamar o programa dela sem janela (modo "agente" = edita arquivos e roda o motor;
-// modo "pergunta" = só devolve texto, sem ferramentas) e como ler o andamento (JSON linha a linha) num formato único:
+// modo "pergunta" = só devolve texto, sem ferramentas; modo "imagem" = desenha uma imagem, menos o Gemini CLI: imagem-ia.mjs) e como ler o andamento (JSON linha a linha) num formato único:
 //   { tipo: 'init', modelo, sessao? } · { tipo: 'pensando' } · { tipo: 'delta', texto } · { tipo: 'mensagem', texto }
 //   { tipo: 'ferramenta', nome, input } (nome/input no jeito do Claude: Bash{command}, Write/Edit/Read{file_path})
 //   { tipo: 'erro', texto } · { tipo: 'fim', ok, texto, custo, turnos, negados }
@@ -30,7 +30,10 @@ function pastasWinget(L) {
   let nomes = []; try { nomes = fs.readdirSync(pacotes); } catch {}
   return [path.join(base, 'Links'), ...nomes.filter((n) => /^(Google\.AntigravityCLI|Anthropic\.ClaudeCode)_/.test(n)).map((n) => path.join(pacotes, n))];
 }
-/** acrescenta ao PATH deste processo as pastas que existirem agora (chamado de novo depois de instalar uma IA pela tela) */
+// O app Claude DESKTOP cria um "Claude.exe" em WindowsApps, que costuma vir antes do Claude Code no PATH: o "claude" abria o app em vez
+// do Claude Code e a tela dizia "Não instalada". Por isso WindowsApps vai para o fim; o resto continua na ordem do usuário.
+const ehWindowsApps = (d) => /[\\/]Microsoft[\\/]WindowsApps[\\/]?$/i.test(String(d).trim());
+/** acerta o PATH deste processo com as pastas que existirem agora (chamado de novo depois de instalar uma IA pela tela) */
 export function somarPastasIA() {
   if (process.platform !== 'win32') return;
   const L = process.env.LOCALAPPDATA, R = process.env.APPDATA, U = process.env.USERPROFILE;
@@ -40,9 +43,28 @@ export function somarPastasIA() {
     R && path.join(R, 'npm'),             // Codex e Gemini CLI (npm install -g)
     ...pastasWinget(L),                   // Antigravity ou Claude Code instalados pelo winget (reserva do instalador)
   ].filter((d) => d && fs.existsSync(d));
-  const tem = new Set(String(process.env.PATH || '').split(';').map((d) => path.resolve(d || '.').toLowerCase()));
-  const faltam = pastas.filter((d) => !tem.has(path.resolve(d).toLowerCase()));
-  if (faltam.length) process.env.PATH = `${process.env.PATH || ''};${faltam.join(';')}`;
+  const igual = (d) => path.resolve(d).toLowerCase(), atuais = String(process.env.PATH || '').split(';').filter((d) => d.trim());
+  const tem = new Set(atuais.map(igual)), todas = [...atuais, ...pastas.filter((d) => !tem.has(igual(d)))];
+  process.env.PATH = [...todas.filter((d) => !ehWindowsApps(d)), ...todas.filter(ehWindowsApps)].join(';');
+}
+/** pastas do PATH que têm esse programa, na ordem em que o Windows procura. O "claude" de WindowsApps é o app desktop: não conta. */
+function pastasCom(cmd) {
+  if (process.platform !== 'win32') return [];
+  const vistas = new Set();
+  return String(process.env.PATH || '').split(';').map((d) => d.trim().replace(/^"|"$/g, '')).filter((d) => {
+    if (!d || vistas.has(d.toLowerCase()) || (cmd === 'claude' && ehWindowsApps(d))) return false;
+    vistas.add(d.toLowerCase());
+    return ['.com', '.exe', '.bat', '.cmd'].some((x) => fs.existsSync(path.join(d, cmd + x)));
+  });
+}
+/** passa essa pasta para a frente do PATH: daqui em diante é esse programa que todos os pedidos usam */
+function porNaFrente(pasta) {
+  process.env.PATH = [pasta, ...String(process.env.PATH || '').split(';').filter((d) => d.trim() && d.trim().replace(/^"|"$/g, '').toLowerCase() !== pasta.toLowerCase())].join(';');
+}
+/** tem o app Claude desktop? (ele não serve para o Kaiten Studio: quem trabalha é o Claude Code) */
+export function temClaudeDesktop() {
+  const L = process.env.LOCALAPPDATA;
+  return process.platform === 'win32' && !!L && ['Microsoft/WindowsApps/claude.exe', 'AnthropicClaude/claude.exe'].some((p) => { try { fs.lstatSync(path.join(L, p)); return true; } catch { return false; } });
 }
 somarPastasIA();
 const ARQ = path.join(RAIZ, 'projetos', 'claude-escolha.json');
@@ -53,31 +75,41 @@ const aspas = (t) => `"${String(t).replace(/"/g, '')}"`;  // argumento com espa�
 const cacheVersao = new Map(), cacheAjuda = new Map(), cacheModelos = new Map();
 function rodarCurto(cmd, args, timeout = 20_000) {
   const r = spawnSync(cmd, args, { shell: true, encoding: 'utf8', windowsHide: true, timeout });
-  return { ok: r.status === 0, saida: `${r.stdout || ''}\n${r.stderr || ''}`.trim(), stdout: String(r.stdout || '') };
+  return { ok: r.status === 0, saida: `${r.stdout || ''}\n${r.stderr || ''}`.trim(), stdout: String(r.stdout || ''), demorou: r.error?.code === 'ETIMEDOUT' };
 }
 /** o mesmo, sem travar o programa enquanto espera (a tela Assistentes de IA pergunta às quatro de uma vez) */
 function rodarCurtoAsync(cmd, args, timeout = 20_000) {
   return new Promise((ok) => {
     let out = '', err = '', feito = false;
     const p = spawn(cmd, args, { shell: true, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    const fim = (certo) => { if (feito) return; feito = true; clearTimeout(t); ok({ ok: certo, saida: `${out}\n${err}`.trim(), stdout: out }); };
-    const t = setTimeout(() => { pararIA(p); fim(false); }, timeout);
+    const fim = (certo, demorou = false) => { if (feito) return; feito = true; clearTimeout(t); ok({ ok: certo, saida: `${out}\n${err}`.trim(), stdout: out, demorou }); };
+    const t = setTimeout(() => { pararIA(p); fim(false, true); }, timeout);
     p.stdout.setEncoding('utf8'); p.stderr.setEncoding('utf8');
     p.stdout.on('data', (b) => { out += b; }); p.stderr.on('data', (b) => { err += b; });
     p.on('error', () => fim(false)); p.on('close', (c) => fim(c === 0));
   });
 }
+/** os jeitos de perguntar a versão, em ordem: o comando normal e, se ele não responder direito, cada cópia instalada em outra pasta
+ *  (uma instalação antiga quebrada na frente do PATH escondia a boa). A que responder passa para a frente. */
+function* tentativasVersao(A) {
+  const pastas = pastasCom(A.comando);
+  if (process.platform === 'win32' && !pastas.length) return; // não existe em lugar nenhum (ou só o app Claude desktop, que nem é aberto)
+  for (const args of A.versao) yield { cmd: A.comando, args };
+  for (const pasta of pastas.slice(1, 5)) for (const args of A.versao) yield { cmd: aspas(path.join(pasta, A.comando)), args, pasta };
+}
+/** computador lento ou antivírus conferindo: o programa existe, só não respondeu a tempo = instalado (pergunta de novo em 1 min) */
+const juntarVersao = (r, demorou) => (r.ok && r.saida ? r : demorou ? { ok: true, saida: '', lento: true } : { ok: false, saida: '' });
 /** a IA está instalada? (cache: 10 min se achou, 1 min se não achou) → { ok, versao } */
 export function versaoIA(id) {
   const A = ADAPTADORES[id]; if (!A) return { ok: false, versao: '' };
   const c = cacheVersao.get(id);
-  if (c && Date.now() - c.em < (c.ok ? 600_000 : 60_000)) return c;
-  let r = { ok: false, saida: '' };
-  for (const args of A.versao) { r = rodarCurto(A.comando, args); if (r.ok && r.saida) break; }
-  return guardarVersao(id, r);
+  if (c && Date.now() - c.em < (c.ok && !c.lento ? 600_000 : 60_000)) return c;
+  let r = { ok: false, saida: '' }, demorou = false;
+  for (const t of tentativasVersao(A)) { r = rodarCurto(t.cmd, t.args); demorou ||= r.demorou; if (r.ok && r.saida) { if (t.pasta) porNaFrente(t.pasta); break; } }
+  return guardarVersao(id, juntarVersao(r, demorou));
 }
 function guardarVersao(id, r) {
-  const v = { em: Date.now(), ok: r.ok && !!r.saida, versao: r.ok ? (r.saida.match(/\d+\.\d+[\w.\-]*/)?.[0] || r.saida.split('\n')[0].slice(0, 60)) : '' };
+  const v = { em: Date.now(), ok: r.ok && (!!r.saida || !!r.lento), lento: !!r.lento, versao: r.ok && r.saida ? (r.saida.match(/\d+\.\d+[\w.\-]*/)?.[0] || r.saida.split('\n')[0].slice(0, 60)) : '' };
   cacheVersao.set(id, v);
   return v;
 }
@@ -96,7 +128,11 @@ export function conectadoIA(id, { semCache = false } = {}) {
 export async function conferirIA(id, { soConta = false } = {}) {
   const A = ADAPTADORES[id];
   let v = cacheVersao.get(id);
-  if (!soConta || !v?.ok) { let r = { ok: false, saida: '' }; for (const args of A.versao) { r = await rodarCurtoAsync(A.comando, args); if (r.ok && r.saida) break; } v = guardarVersao(id, r); }
+  if (!soConta || !v?.ok) {
+    let r = { ok: false, saida: '' }, demorou = false;
+    for (const t of tentativasVersao(A)) { r = await rodarCurtoAsync(t.cmd, t.args); demorou ||= r.demorou; if (r.ok && r.saida) { if (t.pasta) porNaFrente(t.pasta); break; } }
+    v = guardarVersao(id, juntarVersao(r, demorou));
+  }
   let conectado = null;
   if (v.ok) { try { conectado = A.lerConta(A.statusConta ? await rodarCurtoAsync(A.comando, A.statusConta) : null); } catch {} cacheConta.set(id, { em: Date.now(), v: conectado }); }
   return { instalado: v.ok, versao: v.versao, conectado };
@@ -110,7 +146,11 @@ export function esquecerIA(id) {
 let chaveGemini = '';
 export const usarChaveGemini = (chave) => { chaveGemini = String(chave || ''); cacheConta.delete('gemini'); };
 export const temChaveGemini = () => !!chaveGemini;
-const ambiente = (ia) => ({ ...process.env, ...(ia === 'gemini' && chaveGemini ? { GEMINI_API_KEY: chaveGemini } : {}) });
+const ambiente = (ia, modo = '') => {
+  const e = { ...process.env, ...(ia === 'gemini' && chaveGemini ? { GEMINI_API_KEY: chaveGemini } : {}) };
+  if (modo === 'imagem') { delete e.OPENAI_API_KEY; delete e.GEMINI_API_KEY; delete e.GOOGLE_API_KEY; } // desenha pela conta do usuário, nunca por API cobrada
+  return e;
+};
 /** o comando que o usuário digita para entrar na conta (Claude Code antigo não tem "claude auth") */
 export const comandoEntrar = (id) => { const A = adaptador(id); return A.temEntrar && iaInstalada(id) && !A.temEntrar() ? A.entrarAntigo : A.entrar; };
 /** o "--help" do programa (ou de um subcomando dele) mostra essa opção? */
@@ -178,6 +218,9 @@ const ADAPTADORES = {
     retoma: true,
     args(modo, { modelo, esforco, sessao }) {
       const m = [...(modelo ? ['--model', modelo] : []), ...(esforco && this.esforcoOk() ? ['--effort', esforco] : [])];
+      // imagem: escreve a cena na pasta temporária e só pode rodar o desenhista (desenhar.mjs, que ele não pode mudar)
+      if (modo === 'imagem') return ['-p', '--output-format', 'stream-json', '--verbose', '--no-session-persistence', '--permission-mode', 'acceptEdits', ...m, '--tools', aspas('Read,Write,Edit,Bash'),
+        '--allowedTools', aspas('Bash(node desenhar.mjs)'), '--disallowedTools', aspas('Edit(desenhar.mjs)'), aspas('Write(desenhar.mjs)')];
       return modo === 'agente'
         ? ['-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits', ...m, ...(sessao && /^[\w-]+$/.test(sessao) ? ['--resume', sessao] : []), '--allowedTools', ...FERRAMENTAS_CLAUDE.map(aspas)]
         : ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--tools', '""', '--no-session-persistence', ...m];
@@ -223,8 +266,8 @@ const ADAPTADORES = {
     modelosDoPrograma: () => listarModelos('codex', ['debug', 'models']),
     esforcos: { '': 'Padrão do modelo', low: 'Baixo — mais rápido, gasta menos', medium: 'Médio', high: 'Alto', xhigh: 'Muito alto' },
     esforcoOk: () => true, // vai como configuração (-c), não como opção
-    args(modo, { modelo, esforco }) {
-      return ['exec', '--json', '--skip-git-repo-check',
+    args(modo, { modelo, esforco, imagens = [] }) {
+      return ['exec', '--json', ...imagens.flatMap((n) => ['--image', n]), '--skip-git-repo-check',
         ...(modo === 'agente' ? ['--sandbox', 'workspace-write', '-c', 'sandbox_workspace_write.network_access=true']
           : ['--sandbox', 'read-only', ...(temOpcao('codex', ['exec'], '--ephemeral') ? ['--ephemeral'] : [])]),
         ...(modelo ? ['-m', modelo] : []), ...(esforco ? ['-c', `model_reasoning_effort=${esforco}`] : []), '-'];
@@ -232,11 +275,12 @@ const ADAPTADORES = {
     preambulo: true,
     ler(j, s) {
       const ev = [], it = j.item || {};
-      if (j.type === 'thread.started') ev.push({ tipo: 'init', modelo: '' });
+      if (j.type === 'thread.started') ev.push({ tipo: 'init', modelo: '', conversa: j.thread_id || '' });
       if (j.type === 'item.started' && it.type === 'command_execution') ev.push({ tipo: 'ferramenta', ...normalizarFerramenta('shell', { command: it.command }) });
       if (j.type === 'item.completed') {
         if (it.type === 'agent_message' && String(it.text || '').trim()) ev.push({ tipo: 'mensagem', texto: String(it.text).trim() });
         if (it.type === 'reasoning') ev.push({ tipo: 'pensando' });
+        if (it.saved_path || it.savedPath) ev.push({ tipo: 'arquivo', caminho: String(it.saved_path || it.savedPath) }); // imagem criada
         if (it.type === 'file_change') for (const c of it.changes || []) ev.push({ tipo: 'ferramenta', nome: c.kind === 'add' ? 'Write' : 'Edit', input: { file_path: c.path || '' } });
         if (it.type === 'mcp_tool_call') ev.push({ tipo: 'ferramenta', nome: it.tool || 'ferramenta', input: {} });
         if (it.type === 'web_search') ev.push({ tipo: 'ferramenta', nome: 'Pesquisa', input: { command: ' ', description: 'Pesquisando na internet' } });
@@ -266,6 +310,8 @@ const ADAPTADORES = {
     args(modo, { modelo, esforco }) {
       return ['--input-format', 'stream-json', '--output-format', 'stream-json',
         ...(modo === 'agente' ? ['--dangerously-skip-permissions'] : []),
+        // imagem: a ferramenta de desenhar já vem liberada; comando de terminal fica proibido
+        ...(modo === 'imagem' && temOpcao('antigravity', [], '--settings') ? ['--settings', 'permissoes.json'] : []),
         ...(modelo ? ['--model', modelo] : []), ...(esforco && this.esforcoOk() ? ['--effort', esforco] : [])];
     },
     entrada: (prompt) => JSON.stringify({ event: 'user', message: { content: prompt } }) + '\n',
@@ -273,7 +319,7 @@ const ADAPTADORES = {
     preambulo: true,
     ler(j, s) {
       const ev = [];
-      if (j.event === 'init') ev.push({ tipo: 'init', modelo: j.init?.model || '' });
+      if (j.event === 'init') ev.push({ tipo: 'init', modelo: j.init?.model || '', conversa: j.conversation_id || '' });
       if (j.event === 'step_update') {
         const p = j.step_update || {};
         if (p.step_type === 'agent_response' && p.text_delta) ev.push({ tipo: 'delta', texto: p.text_delta });
@@ -390,6 +436,8 @@ export function resolver(modelo = '', esforco = '') {
   const e = esforco && Object.hasOwn(esforcosDe(g.ia), String(esforco)) ? String(esforco) : g.esforco;
   return { ia: g.ia, modelo: m, esforco: e };
 }
+/** nome curto da IA em uso (Claude, Codex, Antigravity, Gemini), para as mensagens da tela */
+export const nomeIA = () => adaptador(escolha().ia).curto;
 export const nomeModelo = (ia, m) => String(modelosDe(ia)[m] || m || 'Padrão').split(' — ')[0];
 export const nomeEsforco = (ia, e) => String(esforcosDe(ia)[e] || 'Padrão do modelo').split(' — ')[0];
 
@@ -397,7 +445,7 @@ export const nomeEsforco = (ia, e) => String(esforcosDe(ia)[e] || 'Padrão do mo
 export function infoIA() {
   const g = escolha(), A = adaptador(g.ia), v = versaoIA(g.ia);
   const ias = Object.fromEntries(IAS.map((id) => { const x = ADAPTADORES[id], vi = versaoIA(id);
-    return [id, { nome: x.nome, curto: x.curto, empresa: x.empresa, instalado: vi.ok, versao: vi.versao, conta: x.conta, instalar: x.instalar, entrar: comandoEntrar(id) }]; }));
+    return [id, { nome: x.nome, curto: x.curto, empresa: x.empresa, instalado: vi.ok, versao: vi.versao, soDesktop: id === 'claude' && !vi.ok && temClaudeDesktop(), conta: x.conta, instalar: x.instalar, entrar: comandoEntrar(id) }]; }));
   return { ia: g.ia, nome: A.nome, curto: A.curto, instalado: v.ok, versao: v.versao, conectado: v.ok ? conectadoIA(g.ia) : null, entrar: comandoEntrar(g.ia), modelos: modelosDe(g.ia), esforcos: esforcosDe(g.ia),
     esforcoSuportado: v.ok && Object.keys(A.esforcos).length > 1 && A.esforcoOk(), ias, escolha: g };
 }
@@ -414,30 +462,21 @@ export function traduzirErroIA(ia, txt) {
     return `O ${A.nome} não está conectado à sua conta. Abra o menu "Assistentes de IA", clique em "Entrar na conta" e entre com a sua ${A.conta}. Depois tente de novo.`;
   if (/usage limit|rate limit|limit reached|hit your (\w+ )?limit|limit[^\n]{0,40}resets|out of (extra )?usage|credit balance is too low|quota|overloaded|resource.?exhausted|\b429\b/i.test(t))
     return `O limite de uso da sua conta (${A.nome}) acabou por agora, ou o serviço está ocupado. Espere um pouco e tente de novo.`;
+  if (/ENOENT|not recognized|não é reconhecido/i.test(t) && ia === 'claude' && temClaudeDesktop())
+    return 'Você tem o app Claude neste computador, mas o Kaiten Studio usa o Claude Code, que é outro programa (a conta é a mesma). Abra o menu "Assistentes de IA" e clique em "Instalar" no Claude Code.';
   if (/ENOENT|not recognized|não é reconhecido/i.test(t))
     return `Não encontrei o ${A.nome} neste computador. Abra o menu "Assistentes de IA" e clique em "Instalar" (ou use outra IA).`;
   return t.slice(0, 600);
 }
 
-// ---------------------------------------------------------------- USO: tokens gastos e quanto sobra da conta (mostrador do menu lateral)
-// projetos\uso-ia.json = { dias: { 'AAAA-MM-DD': { <ia>: { tokens, tarefas } } }, limites: { <ia>: { janelas, em } } }
+// ---------------------------------------------------------------- USO: quanto sobra da conta (mostrador do menu lateral)
+// projetos\uso-ia.json = { limites: { <ia>: { janelas, em } } }
 // Quanto sobra da conta, AO VIVO (o mesmo número do app do Claude, contando o que foi gasto fora do Kaiten Studio):
 // Claude = "claude -p /usage" (o Claude Code responde sozinho, sem chamar o modelo: custo 0, 0 tokens) + o rate_limit_event de cada
-// tarefa; Antigravity = agy usage --json. Codex e Gemini CLI não informam (fica só o que o Kaiten Studio gastou).
+// tarefa; Antigravity = agy usage --json. Codex e Gemini CLI não informam.
 const ARQ_USO = path.join(RAIZ, 'projetos', 'uso-ia.json');
-const dia = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const lerUso = () => { try { const u = JSON.parse(fs.readFileSync(ARQ_USO, 'utf8')); return { dias: u.dias || {}, limites: u.limites || {} }; } catch { return { dias: {}, limites: {} }; } };
-const gravarUso = (u) => {
-  const dias = Object.keys(u.dias).sort().slice(-90); // 90 dias bastam
-  u.dias = Object.fromEntries(dias.map((d) => [d, u.dias[d]]));
-  try { fs.mkdirSync(path.dirname(ARQ_USO), { recursive: true }); fs.writeFileSync(ARQ_USO, JSON.stringify(u)); } catch {}
-};
-function registrarUso(ia, t) {
-  if (!t?.total) return;
-  const u = lerUso(), d = (u.dias[dia()] ||= {}), x = (d[ia] ||= { tokens: 0, tarefas: 0 });
-  x.tokens += t.total; x.tarefas += 1;
-  gravarUso(u);
-}
+const lerUso = () => { try { const u = JSON.parse(fs.readFileSync(ARQ_USO, 'utf8')); return { ...u, limites: u.limites || {} }; } catch { return { limites: {} }; } };
+const gravarUso = (u) => { try { fs.mkdirSync(path.dirname(ARQ_USO), { recursive: true }); fs.writeFileSync(ARQ_USO, JSON.stringify(u)); } catch {} };
 function guardarLimites(ia, janelas) {
   if (!Array.isArray(janelas) || !janelas.length) return;
   const u = lerUso(); u.limites[ia] = { janelas, em: Date.now() }; gravarUso(u);
@@ -515,14 +554,13 @@ export function lerUsoClaude(texto) {
   }
   return janelas;
 }
-/** para o mostrador: quanto sobra da conta (se a IA informa) + tokens que o Kaiten Studio gastou hoje e nos últimos 7 dias */
+/** para o mostrador: quanto sobra da conta (se a IA informa) */
 export async function usoIA(ia = escolha().ia) {
-  const u = lerUso(), hoje = dia(), semana = new Set(Array.from({ length: 7 }, (_, i) => dia(Date.now() - i * 86_400_000)));
-  const somar = (filtro) => Object.entries(u.dias).filter(([d]) => filtro(d)).reduce((a, [, x]) => ({ tokens: a.tokens + (x[ia]?.tokens || 0), tarefas: a.tarefas + (x[ia]?.tarefas || 0) }), { tokens: 0, tarefas: 0 });
+  const u = lerUso();
   let conta = (await contaAgora(ia)) || (u.limites[ia] ? { ...u.limites[ia], agora: false } : null);
   // janela que já renovou desde a medição: o número velho não vale mais
   if (conta) conta = { ...conta, janelas: conta.janelas.map((j) => (j.renova && j.renova < Date.now() ? { ...j, usado: null, renovou: true } : j)) };
-  return { ia, nome: adaptador(ia).nome, conta, informa: ia === 'claude' || ia === 'antigravity', hoje: somar((d) => d === hoje), semana: somar((d) => semana.has(d)) };
+  return { ia, nome: adaptador(ia).nome, conta, informa: ia === 'claude' || ia === 'antigravity' };
 }
 
 // ---------------------------------------------------------------- rodar
@@ -531,10 +569,10 @@ export async function usoIA(ia = escolha().ia) {
  * aoEvento recebe os eventos normalizados (ver o topo). Mensagens que chegam em pedaços ('delta') também saem inteiras
  * como 'mensagem' (com deDeltas: true) antes de cada ferramenta e no fim.
  */
-export function rodarIA({ ia, modo = 'pergunta', prompt, cwd, modelo = '', esforco = '', sessao = '', aoEvento = () => {} }) {
+export function rodarIA({ ia, modo = 'pergunta', prompt, cwd, modelo = '', esforco = '', sessao = '', imagens = [], aoEvento = () => {} }) {
   const A = adaptador(ia);
   const texto = (A.preambulo && modo === 'agente' && !sessao ? PREAMBULO_OUTRAS(A.nome) : '') + prompt;
-  const proc = spawn(A.comando, A.args(modo, { modelo, esforco, sessao: A.retoma ? sessao : '' }), { cwd, shell: true, windowsHide: true, env: ambiente(ia) });
+  const proc = spawn(A.comando, A.args(modo, { modelo, esforco, imagens, sessao: A.retoma ? sessao : '' }), { cwd, shell: true, windowsHide: true, env: ambiente(ia, modo) });
   const s = {};
   let resto = '', stderr = '', buffer = '', ultimo = '', final = null, tokens = tk();
   const erros = [];
@@ -574,7 +612,6 @@ export function rodarIA({ ia, modo = 'pergunta', prompt, cwd, modelo = '', esfor
       const limpo = (x) => String(x || '').replace(/\[([^\]]+)\]\(file:\/\/\/[^)]*\)/g, '$1').trim();
       // tokens: o total que a IA manda no fim vale mais que a soma ao vivo (que pode não ter tudo)
       const totalTk = final?.tokens?.total ? final.tokens : tokens;
-      registrarUso(ia, totalTk);
       ok({ codigo, ok: okFinal, texto: limpo(A.respostaJuntaTudo ? (ultimo || final?.texto) : (final?.texto || ultimo)), custo: final?.custo ?? null, turnos: final?.turnos ?? s.turnos ?? null,
         tokens: totalTk.total ? totalTk : null, negados: final?.negados || [], erros, stderr: (stderr + extra).trim(),
         sessao: s.sessao || null, limite: s.limite || null });

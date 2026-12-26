@@ -13,7 +13,7 @@ Menu **YouTube** (seção "Canais"): abas Ideias, Lives, Painel, Upload, SEO, En
   `cota.mjs`, `google.mjs` (cliente + erros por `reason`), `oauth.mjs` (loopback + PKCE + state), `servico.mjs` (conexões,
   tokens, testar credenciais), `rotas.mjs` (rotas `/api/youtube/*` e `/oauth/callback`). Testes: `npm.cmd test`
   (`node --test interface/youtube/testes`, HTTP simulado — nunca chamar o Google nos testes).
-- Dados em **`%APPDATA%\KaitenStudio\youtube\`** (`youtube.db` + `cofre.dat`), fora da pasta do programa.
+- Dados em **`%APPDATA%\Kaiten Studio\youtube\`** (`youtube.db` + `cofre.dat`), fora da pasta do programa.
   Credenciais e refresh tokens **só no cofre** (cifrado na conta do Windows); access token só em memória;
   o front nunca recebe tokens nem a API key. Nada de token em log.
 - API local: só `127.0.0.1`, cabeçalho `X-Kaiten-Sessao` (token gerado no boot e embutido no `index.html` pelo servidor,
@@ -22,7 +22,7 @@ Menu **YouTube** (seção "Canais"): abas Ideias, Lives, Painel, Upload, SEO, En
   o Google bloqueia quem não está em "Usuários de teste" (Erro 403: access_denied, o login nem volta para o programa) e o
   refresh token expira em 7 dias. Sem verificação aparece "o Google não verificou este app" → Avançado → Acessar (até 100 contas).
   Na Identidade visual (Branding) não precisa de logo; se o Google pedir endereços, o cliente pode usar os do site do Kaiten Studio
-  (`https://kaitenstudio.app/`, `/politica-de-privacidade`, domínio `kaitenstudio.app`).
+  (`https://github.com/fabricadeideiapro-lab/kaiten-studio `/politica-de-privacidade`, domínio `kaiten-studio-web-page.pages.dev`).
   **Opção 2 do passo a passo: projeto novo no modo Personal** (`console.cloud.google.com/auth/overview/personal`, cliente "App para
   computador"): sem página inicial, política, domínio, usuários de teste, publicação nem verificação. Projeto antigo não converte.
   Mudou algo do passo a passo → atualizar as duas opções e os "Erros comuns" da aba Conexões (`index.html`).
@@ -77,7 +77,7 @@ Menu **YouTube** (seção "Canais"): abas Ideias, Lives, Painel, Upload, SEO, En
   Um envio por vez. Retry 1-2-4-8-16-32 s em 5xx/rede; erro de cota/limite nunca tenta sozinho; cota conferida antes de criar
   a sessão (1.600, +50 com thumb). Depois que a sessão existe, título/descrição/tags ficam travados (mudam pela aba SEO).
   Agendado = `privacyStatus: private` + `publishAt` (o front converte o horário local para ISO UTC). "Feito para crianças"
-  é obrigatório. Thumb > 2 MB ou fora de JPG/PNG é convertida pelo ffmpeg (`%APPDATA%\KaitenStudio\youtube\thumbs`);
+  é obrigatório. Thumb > 2 MB ou fora de JPG/PNG é convertida pelo ffmpeg (`%APPDATA%\Kaiten Studio\youtube\thumbs`);
   403 na thumb = canal sem verificação por telefone → vídeo fica pronto com aviso.
   Arquivos entram por: janela nativa do Windows (`dialogos.mjs`, sem copiar), "Dos meus vídeos" (`video_editado.mp4` dos
   projetos; título do pedido + roteiro/legenda viram contexto do Claude) ou arrastando (copiado para `projetos\youtube-envios\`).

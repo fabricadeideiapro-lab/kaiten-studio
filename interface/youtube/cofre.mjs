@@ -7,7 +7,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { pastaDados } from './armazem.mjs';
 
-const ENTROPIA_PADRAO = 'KaitenStudio-YouTube-v1';
+const ENTROPIA_PADRAO = 'Kaiten Studio-YouTube-v1';
 const SCRIPT = (op, ENTROPIA) => `
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Security

@@ -1,4 +1,4 @@
-EXEMPLOS DO KAITEN STUDIO
+EXEMPLOS DO KAITENEDITOR
 =========================
 
 Cada pasta e um modelo pronto de "edicao.json" (o arquivo com os ajustes de um video).

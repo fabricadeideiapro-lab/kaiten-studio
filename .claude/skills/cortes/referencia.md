@@ -37,7 +37,8 @@ edição. Pedido: `pedido.json` `tipo: "cortes"` + `modo` (separados | melhores)
 - **Live AO VIVO** (link de live ainda no ar → caixa "🔴 Essa live está AO VIVO" no passo 2): **grava a partir de agora** (o que já passou
   não entra) e faz cortes DURANTE a live. Motor sem IA `motor\aovivo.mjs`: yt-dlp dá os endereços (YouTube = vídeo e áudio separados;
   Twitch/Kick = um só) e o ffmpeg grava em pedaços de 30 s (`aovivo\seg_NNNNN.ts`, lista dos fechados em `aovivo\lista-N.csv`);
-  caiu/endereço venceu = pega outro e continua; a cada 5 min gravados reconhece a fala do bloco e soma no `palavras.json` (tempo do
+  caiu/endereço venceu = pega outro e continua (sem internet, insiste por até 30 min e a tela mostra "Sem conexão com a live"; só encerra
+  antes disso se o site confirmar que a live acabou); a cada 5 min gravados reconhece a fala do bloco e soma no `palavras.json` (tempo do
   `ao-vivo.mp4`); `aovivo\previa.mp4` (1º minuto) serve para marcar a webcam; acabou/parou = reconhece o resto, junta em
   `ao-vivo.mp4` e apaga os pedaços. Estado em `trabalho\aovivo.json` (do motor); parar = arquivo `trabalho\aovivo-parar`.
   Servidor `interface\aovivo.mjs` (rotas `/api/projetos/<id>/aovivo[/cortes]`, agendamento em `trabalho\aovivo-cortes.json`:
@@ -48,14 +49,17 @@ edição. Pedido: `pedido.json` `tipo: "cortes"` + `modo` (separados | melhores)
   grava. Meus vídeos: linha "🔴 Gravando · X min" + botão **Live** (painel: frequência, Gerar cortes agora, Parar, Continuar gravando
   se o programa foi fechado no meio). `pedido.aovivo` = live (o "Editar agora" não retranscreve).
 - **Vídeo por LINK** (YouTube, Twitch, Kick…): `motor\ytdlp.mjs` usa o **yt-dlp.exe** (roda sozinho, sem Python instalado), baixado do
-  GitHub oficial no 1º uso para `%APPDATA%\KaitenStudio\bin\` e atualizado a cada 7 dias. Na tela: "Ver vídeo" (`POST /api/link/info`:
+  GitHub oficial no 1º uso para `%APPDATA%\Kaiten Studio\bin\` e atualizado a cada 7 dias. Na tela: "Ver vídeo" (`POST /api/link/info`:
   título, canal, duração; live ainda no ar é recusada) → trecho opcional (começo/fim) → "Baixar" cria a pasta do projeto e baixa para
   `original.mp4` (até 1080p; `POST/GET/DELETE /api/projetos/<id>/baixar` = começar/progresso/cancelar) → "Enviar" regrava o pedido
   (`continuar: true`) mantendo `videos`, `link`, `trecho` e `origem`. A tela avisa: só lives/vídeos do usuário ou com permissão.
   Terminal: `node motor\ytdlp.mjs --info LINK` · `--pasta video-X --link LINK [--de 1:00:00 --ate 1:30:00]`.
 - **Layout de live com webcam** (`motor\layout.mjs`, `pedido.layout`): o usuário marca a webcam (retângulo verde) e a área do jogo (azul)
   num quadro e escolhe `cam-jogo` (cam em cima), `jogo-cam`, `jogo-cam-canto` (canto esq/dir), `jogo`, `cam` ou normal; `legenda`
-  meio (na emenda) | baixo | cima; `proporcaoCam` 0,25–0,5. O `cortes.mjs` monta o 9:16 no mesmo passo do recorte (emenda verde) e
+  meio (na emenda) | baixo | cima; `proporcaoCam` 0,25–0,5. **Formato da webcam**: `formatoCam` `reto` (padrão, preenche a faixa) |
+  `arredondado` | `quadrado` | `circulo` (webcam que já é redonda no vídeo: marcar a área justa em volta dela), `borda` (false = sem borda
+  nem linha na emenda) e `corBorda` "#RRGGBB". Fora do `reto` a cam fica solta em cima do jogo (canto) ou do jogo borrado (faixa e só a cam);
+  a conta é repetida na prévia do `ferramentas.js` (mudou uma, mudar a outra). O `cortes.mjs` monta o 9:16 no mesmo passo do recorte (emenda verde) e
   põe a legenda e os textos que pulam na altura certa do layout. Sem `layout` no edicao.json, usa o do `pedido.json`.
 - `cortes.mjs --texto` marca os parágrafos de **🔊ALTO** (volume acima do percentil 90: grito, risada, empolgação) e lista os 10 maiores
   picos de áudio — sinal forte de momento bom em live (cache em `trabalho\energia.json`).

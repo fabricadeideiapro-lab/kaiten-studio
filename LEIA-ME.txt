@@ -9,7 +9,7 @@ COMO COMECAR
      Para fechar, e so fechar a janela. Se tiver um video sendo editado ou um
      upload em andamento, ele termina em segundo plano antes de fechar.
      Se der algum problema ao abrir, o registro fica em
-     %APPDATA%\KaitenStudio\servidor.log
+     %APPDATA%\Kaiten Studio\servidor.log
 
 ALGO NAO FUNCIONA?
   Menu "Saude do programa" > "Consertar o Kaiten Studio". Ele fecha, reinstala
@@ -18,7 +18,7 @@ ALGO NAO FUNCIONA?
 
 ATUALIZAR (versao nova)
   Seus videos, projetos, sons, fontes e marcas NAO sao mexidos.
-  A versao nova vem sempre do GitHub (github.com/kaiten-studio/kaiten-studio).
+  A versao nova vem sempre do GitHub (github.com/fabricadeideiapro-lab/kaiten-studio).
   - Dois cliques em "Atualizar Kaiten Studio.bat" (na pasta do programa):
     confere no GitHub, mostra o que mudou e atualiza. Se a pasta foi baixada
     com "git clone", ele usa o git; se foi baixada como .zip, baixa o .zip

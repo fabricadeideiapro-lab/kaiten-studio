@@ -19,7 +19,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const AGENTE = 'KaitenStudio/1.0 (editor de video local)';
+const AGENTE = 'Kaiten Studio/1.0 (editor de video local)';
 export const BANCOS = {
   pexels: { nome: 'Pexels', chave: true, tipos: ['foto', 'video'], site: 'https://www.pexels.com/api/', licenca: 'Licença Pexels (uso livre, inclusive comercial)',
     comoPegar: 'Entre em pexels.com/api, crie a conta grátis e clique em "Your API Key". Copie a chave e cole aqui.' },
@@ -30,12 +30,12 @@ export const BANCOS = {
 };
 
 // ---------- chaves (cofre do Windows: o mesmo DPAPI da área YouTube, outro arquivo) ----------
-const pastaMidia = () => { const p = process.env.KAITEN_MIDIA_DADOS || path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'KaitenStudio', 'midia'); fs.mkdirSync(p, { recursive: true }); return p; };
+const pastaMidia = () => { const p = process.env.KAITEN_MIDIA_DADOS || path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'Kaiten Studio', 'midia'); fs.mkdirSync(p, { recursive: true }); return p; };
 let cofre = null;
 async function oCofre() {
   if (cofre) return cofre;
   const { criarCofre } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'interface', 'youtube', 'cofre.mjs')).href);
-  return (cofre = criarCofre({ arquivo: path.join(pastaMidia(), 'cofre.dat'), area: 'Banco de mídia', entropia: 'KaitenStudio-Midia-v1' }));
+  return (cofre = criarCofre({ arquivo: path.join(pastaMidia(), 'cofre.dat'), area: 'Banco de mídia', entropia: 'Kaiten Studio-Midia-v1' }));
 }
 export async function lerChaves() { const c = await oCofre(); const r = {}; for (const [id, b] of Object.entries(BANCOS)) if (b.chave) r[id] = await c.ler('chave-' + id); return r; }
 export async function gravarChave(banco, chave) { if (!BANCOS[banco]?.chave) throw new Error('Esse banco não usa chave.'); await (await oCofre()).gravar('chave-' + banco, String(chave).trim()); }

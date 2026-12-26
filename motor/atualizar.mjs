@@ -7,12 +7,12 @@
 //     e volta pelo Claude; mudanças em arquivos que a versão nova não mexe continuam onde estão. Commits locais ficam num ramo
 //     "kaiten-antes-de-atualizar-<data>".
 //   - pasta sem git (baixada como .zip): baixa o .zip do commit do GitHub e aplica com o mesmo cuidado do pacote .zip (abaixo).
-//     O commit instalado fica em %APPDATA%\KaitenStudio\atualizacao\github.json.
+//     O commit instalado fica em %APPDATA%\Kaiten Studio\atualizacao\github.json.
 //   "Tem atualização" = o commit do GitHub é mais novo que o instalado (não depende do número da versão).
 //
 //   node motor\atualizar.mjs --verificar          confere no GitHub se tem atualização
 //   node motor\atualizar.mjs --agora [--sem-npm]  confere no GitHub e já atualiza, sem perguntas
-//   node motor\atualizar.mjs --zip ARQ.zip        prepara e aplica um pacote .zip (Kaiten-Studio-x.y.z.zip)
+//   node motor\atualizar.mjs --zip ARQ.zip        prepara e aplica um pacote .zip (Kaiten Studio-x.y.z.zip)
 //   node motor\atualizar.mjs --aplicar            aplica a atualização já preparada (a tela "Atualizações" prepara)
 //        [--esperar PID] [--reabrir]               (versões até a 2.1.0; hoje a tela usa a motor\oficina.mjs)
 //   node motor\atualizar.mjs --voltar             volta para a versão de antes da última atualização
@@ -28,7 +28,7 @@
 //       arquivo igual ao original → troca pelo novo · mudado aqui → instala o novo e guarda o do usuário em
 //       projetos\atualizacao-<versão>\seu\ (+ original\ = como veio) para o Claude trazer as mudanças de volta.
 //   - arquivo que saiu do programa só é apagado se ninguém mexeu nele. fontes\fontes.json é mesclado.
-//   - antes de trocar, guarda o que estava em %APPDATA%\KaitenStudio\atualizacao\backup-<de>-para-<para>\;
+//   - antes de trocar, guarda o que estava em %APPDATA%\Kaiten Studio\atualizacao\backup-<de>-para-<para>\;
 //     se algo falhar no meio, desfaz sozinho. package-lock.json mudou → roda "npm.cmd ci".
 // =====================================================================================
 import fs from 'node:fs';
@@ -42,7 +42,7 @@ import { fileURLToPath } from 'node:url';
 import { etapa, falha, reinstalarBibliotecas } from './bibliotecas.mjs';
 
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const PASTA_APP = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'KaitenStudio');
+export const PASTA_APP = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'Kaiten Studio');
 export const PASTA_ATU = path.join(PASTA_APP, 'atualizacao');
 // de onde vem a versão nova: o repositório do GitHub (KAITEN_REPO_ATUALIZACAO troca, KAITEN_GIT_ATUALIZACAO troca o endereço do git: testes)
 export const REPO = process.env.KAITEN_REPO_ATUALIZACAO || 'fabricadeideiapro-lab/kaiten-studio';
@@ -73,7 +73,7 @@ export const hashArquivo = (f) => crypto.createHash('sha256').update(fs.readFile
 /** o que nunca é tocado pela atualização (é do usuário ou é gerado neste computador) */
 export function protegido(r) {
   const p = r.split('/');
-  if (['projetos', 'sons', 'cenas', 'modelos-voz', 'node_modules', 'pacote', 'examples-libs', '.git', '.github', 'premium'].includes(p[0])) return true; // premium = Kit Premium (tem o instalador dele); .github = prints do README
+  if (['projetos', 'sons', 'cenas', 'estilos', 'modelos-voz', 'node_modules', 'pacote', 'examples-libs', '.git', '.github', 'premium'].includes(p[0])) return true; // premium = Kit Premium (tem o instalador dele); .github = prints do README
   if (p.includes('trabalho')) return true;
   if (/^(motor\/instalacao\.json|interface\/icone\.(ico|png)|CLAUDE\.local\.md)$/i.test(r)) return true;
   if (p[0] === '.claude' && p.length > 1 && !['skills', 'docs'].includes(p[1])) return true; // settings do Claude Code do usuário
@@ -108,11 +108,11 @@ export function lerZip(arquivo) {
     entradas.push({ nome, metodo, tamComp, tam, off });
     pos += 46 + n + x + c;
   }
-  const dados = (e) => {
+  const dados = (e, maximo = 0) => { // maximo = trava para .zip que "incha" demais ao abrir (estilos de terceiros)
     const n = buf.readUInt16LE(e.off + 26), x = buf.readUInt16LE(e.off + 28);
     const corpo = buf.subarray(e.off + 30 + n + x, e.off + 30 + n + x + e.tamComp);
     if (e.metodo === 0) return Buffer.from(corpo);
-    if (e.metodo === 8) return zlib.inflateRawSync(corpo);
+    if (e.metodo === 8) return zlib.inflateRawSync(corpo, maximo ? { maxOutputLength: maximo } : {});
     throw new Error(`O .zip usa uma compressão que o atualizador não lê (${e.nome}).`);
   };
   return { entradas, dados };
@@ -201,7 +201,7 @@ export function preparar({ zip, pasta, raiz = RAIZ, origem = 'arquivo', forcar =
   if (zip) { extrairPacote(zip, arq.novo); novoDir = arq.novo; }
   const pkg = lerJson(path.join(novoDir, 'package.json'));
   if (pkg?.name !== NOME_PACOTE || !fs.existsSync(path.join(novoDir, 'interface', 'servidor.mjs')))
-    throw new Error('Esse arquivo não é um pacote do Kaiten Studio (procure o Kaiten-Studio-x.y.z.zip que você recebeu).');
+    throw new Error('Esse arquivo não é um pacote do Kaiten Studio (procure o Kaiten Studio-x.y.z.zip que você recebeu).');
   const de = versaoDe(raiz), para = pkg.version;
   // do GitHub: a mesma versão com commits novos também vale (só não volta para uma versão mais velha)
   if (!forcar && compararVersoes(para, de) < (github ? 0 : 1)) throw new Error(`Esse pacote é a versão ${para}, e a instalada já é a ${de}. Nada para atualizar.`);
@@ -445,7 +445,7 @@ function anotarSha(raiz, sha) { const g = lerJson(arq.github) || {}; g[chaveRaiz
 
 async function githubApi(caminho) {
   const r = await fetch(`https://api.github.com/repos/${REPO}/${caminho}`, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'KaitenStudio' }, signal: AbortSignal.timeout(20_000) });
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Kaiten Studio' }, signal: AbortSignal.timeout(20_000) });
   if (r.status === 403 || r.status === 429) throw new Error('o GitHub pediu para esperar (limite de consultas); tente de novo daqui a 1 hora');
   if (!r.ok) throw new Error(`o GitHub respondeu ${r.status}`);
   return r.json();
@@ -473,7 +473,7 @@ export async function verificarOnline({ raiz = RAIZ } = {}) {
       if (base && base !== sha) {
         try { const cmp = await githubApi(`compare/${base}...${sha}`); disponivel = cmp.ahead_by > 0; novidades = (cmp.commits || []).map((x) => titulo(x.commit?.message)).reverse(); } catch { }
       }
-      const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/package.json`, { headers: { 'User-Agent': 'KaitenStudio' }, signal: AbortSignal.timeout(20_000) });
+      const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/package.json`, { headers: { 'User-Agent': 'Kaiten Studio' }, signal: AbortSignal.timeout(20_000) });
       if (!r.ok) throw new Error(`o GitHub respondeu ${r.status}`);
       v = { modo: 'zip', sha, versao: (await r.json()).version, disponivel, novidades: novidades.filter(Boolean).slice(0, 30),
         data: c.commit?.committer?.date || null, zip: `https://codeload.github.com/${REPO}/zip/${sha}` };
@@ -515,8 +515,8 @@ export async function baixarEPreparar(info, aoProgresso = () => {}) {
   fs.mkdirSync(PASTA_ATU, { recursive: true });
   if (info.fonte === 'github' && info.modo === 'git' && temGit(RAIZ)) { aoProgresso({ baixado: 0, total: 0 }); return prepararGit(info); }
   if (info.fonte === 'github') { try { await prepararBaseGithub(RAIZ); } catch { fs.rmSync(arq.baseGithub, { force: true }); } }
-  const destino = path.join(PASTA_ATU, `Kaiten-Studio-${info.versao}.zip`), temp = destino + '.parcial';
-  const r = await fetch(info.zip, { headers: { 'User-Agent': 'KaitenStudio' } });
+  const destino = path.join(PASTA_ATU, `Kaiten Studio-${info.versao}.zip`), temp = destino + '.parcial';
+  const r = await fetch(info.zip, { headers: { 'User-Agent': 'Kaiten Studio' } });
   if (!r.ok || !r.body) throw new Error(`Não consegui baixar a atualização (o servidor respondeu ${r.status}).`);
   const total = Number(r.headers.get('content-length')) || info.tamanho || 0;
   const h = crypto.createHash('sha256'); const fd = fs.openSync(temp, 'w'); let n = 0;
@@ -649,7 +649,7 @@ const sim = async (texto) => /^s/i.test(await pergunta(`${texto} (S/N) `));
 function janelaWindows(tipo) {
   const script = tipo === 'pasta'
     ? `Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Escolha a pasta onde o Kaiten Studio ANTIGO está instalado (a que tem a pasta projetos)'; if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }`
-    : `Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = 'Escolha o pacote Kaiten-Studio-x.y.z.zip'; $d.Filter = 'Pacote do Kaiten Studio|*.zip'; if ($d.ShowDialog() -eq 'OK') { $d.FileName }`;
+    : `Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = 'Escolha o pacote Kaiten Studio-x.y.z.zip'; $d.Filter = 'Pacote do Kaiten Studio|*.zip'; if ($d.ShowDialog() -eq 'OK') { $d.FileName }`;
   try { return execFileSync('powershell.exe', ['-STA', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', '[Console]::OutputEncoding = [Text.Encoding]::UTF8; ' + script], { encoding: 'utf8' }).trim() || null; }
   catch { return null; }
 }
