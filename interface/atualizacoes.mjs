@@ -12,7 +12,7 @@ import { criarEditor } from './edicao-claude.mjs';
 import { nomeIA } from './ias.mjs';
 import { chamarOficina } from './saude.mjs';
 
-const UM_DIA = 24 * 3600_000;
+const INTERVALO_CHECK = 10 * 60_000;
 
 export function promptMescla(RAIZ, versao) { // versao = id da pasta (versão ou versão-commit)
   const pasta = `projetos\\atualizacao-${versao}`;
@@ -61,8 +61,8 @@ export function criarAtualizacoes({ RAIZ, lerCorpo, json, sessaoOk, trabalhoRoda
   // confere sozinho 1x por dia (15 s depois de abrir; sem internet não incomoda)
   setTimeout(() => {
     const v = AT.ultimaVerificacao();
-    if (!v || Date.now() - Date.parse(v.conferidoEm) > UM_DIA) verificar().catch((e) => log(`[atualização] ${e.message}`));
-  }, 15_000).unref?.();
+    if (!v || Date.now() - Date.parse(v.conferidoEm) > INTERVALO_CHECK) verificar().catch((e) => log(`[atualização] ${e.message}`));
+  }, 3_000).unref?.();
 
   function estado() {
     const instalada = AT.versaoDe(RAIZ);

@@ -2476,7 +2476,9 @@ const AT = (() => {
   $('#at-mesclar-parar').onclick = async () => { try { d = await chamar('/api/atualizacao/mesclar/cancelar', { method: 'POST' }); desenhar(); } catch {} };
 
   // ao abrir o programa: só o ponto no menu (sem perguntar nada à internet daqui; o servidor confere 1x por dia)
-  setTimeout(() => fetch('/api/atualizacao').then((r) => r.json()).then((x) => { d = x; marcarMenu(x.preparada || x.online?.disponivel); }).catch(() => {}), 20_000);
+  const checarSeloMenu = () => fetch('/api/atualizacao').then((r) => r.json()).then((x) => { d = x; marcarMenu(x.preparada || x.online?.disponivel); }).catch(() => {});
+  setTimeout(checarSeloMenu, 2_000);
+  setTimeout(checarSeloMenu, 7_000);
 
   return { abrir: carregar, parar: () => clearTimeout(timer) };
 })();

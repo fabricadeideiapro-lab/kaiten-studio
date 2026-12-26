@@ -1021,3 +1021,44 @@ input[type=range] { accent-color: var(--verde); }
 :root:not([data-tema="escuro"]) .falta-item:hover {
   background: #FDE68A !important;
 }
+
+/* =====================================================================================
+   Notificação redonda de atualização disponível no menu lateral (Claro e Escuro)
+   ===================================================================================== */
+@keyframes ks-pulso-alerta {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+  50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+}
+.menu-item[data-tela="atualizacao"].com-alerta::after {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  flex: none;
+  border-radius: 50%;
+  background: #EF4444 !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+  animation: ks-pulso-alerta 1.8s ease-in-out infinite;
+}
+.menu-grupo[aria-expanded="false"]:has(+ .menu-sub .menu-item[data-tela="atualizacao"].com-alerta) > span::after {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: #EF4444 !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+  vertical-align: middle;
+  animation: ks-pulso-alerta 1.8s ease-in-out infinite;
+}
+body.menu-mini .menu-item[data-tela="atualizacao"].com-alerta {
+  position: relative;
+}
+body.menu-mini .menu-item[data-tela="atualizacao"].com-alerta::after {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  margin: 0;
+}
