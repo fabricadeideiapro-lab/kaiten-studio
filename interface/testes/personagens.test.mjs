@@ -93,7 +93,8 @@ test('tela: acha os personagens no roteiro, separa os áudios pelo nome e o pedi
     await (await pag.$$('#a-bloco-vozes input[type=file]')).at(-1).setInputFiles([arq('joao.wav', 300), arq('maria-01.wav', 400), arq('gravacao 7.wav', 500)]);
     await pag.waitForFunction(() => document.querySelectorAll('.vz-soltos .arquivo').length === 1);
     await pag.check('.vz-nomes'); await pag.click('#tela-animado .enviar');
-    for (let i = 0; i < 40 && !(fs.existsSync(path.join(P, 'pedido.json')) && lerJson(P, 'pedido.json').status === 'aguardando'); i++) await pag.waitForTimeout(250);
+    const pronto = () => { try { return lerJson(P, 'pedido.json').status === 'aguardando'; } catch { return false; } }; // ainda não existe ou está sendo gravado: espera
+    for (let i = 0; i < 40 && !pronto(); i++) await pag.waitForTimeout(250);
   } finally { await nav.close(); }
   const ped = lerJson(P, 'pedido.json');
   assert.equal(ped.status, 'aguardando'); assert.equal(ped.fala, 'narracao'); assert.equal(ped.legenda.nomes, true);
