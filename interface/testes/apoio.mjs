@@ -1,6 +1,7 @@
 // Apoio dos testes automáticos: uma CÓPIA do programa numa pasta temporária, com projetos, porta e %APPDATA% próprios.
 // Nada do que o teste faz encosta nos vídeos, nas contas nem na Lixeira do usuário.
 import fs from 'node:fs';
+import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,6 +14,16 @@ const require = createRequire(path.join(RAIZ, 'package.json'));
 export const ffmpeg = require('ffmpeg-static');
 export const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const portaLivre = () => new Promise((ok, falha) => { const s = net.createServer(); s.on('error', falha); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
+
+/** Pedido ao programa, sempre numa conexão nova. O fetch guarda a conexão e, se o teste congela (spawnSync) mais que os ~6 s em que o
+ *  programa fecha a que está parada, o próximo pedido pode sair pela conexão já morta ("fetch failed"). */
+const pedir = (url, { method = 'GET', headers = {}, body } = {}) => new Promise((ok, falha) => {
+  const req = http.request(url, { method, headers: { ...headers, ...(body === undefined ? {} : { 'Content-Length': Buffer.byteLength(body) }) }, agent: false }, (res) => {
+    const partes = []; res.on('data', (b) => partes.push(b)); res.on('error', falha);
+    res.on('end', () => ok({ status: res.statusCode, texto: Buffer.concat(partes).toString('utf8') }));
+  });
+  req.on('error', falha); req.end(body);
+});
 
 /** kit: true = com o Kit Premium deste computador (o padrão é testar como a versão grátis) */
 export async function abrirPrograma({ kit = false, antes = null } = {}) { // antes(appdata) = arrumar os dados antes de abrir
@@ -40,7 +51,7 @@ export async function abrirPrograma({ kit = false, antes = null } = {}) { // ant
     },
   };
   for (let i = 0; i < 150; i++) {
-    try { if ((await fetch(url + '/api/info')).ok) return prog; } catch {}
+    try { if ((await pedir(url + '/api/info')).status === 200) return prog; } catch {}
     if (proc.exitCode !== null) break;
     await espera(200);
   }
@@ -48,8 +59,9 @@ export async function abrirPrograma({ kit = false, antes = null } = {}) { // ant
   throw new Error('O programa não abriu:\n' + saida.slice(-2000));
 }
 export async function api(prog, rota, corpo, metodo = corpo === undefined ? 'GET' : 'POST') {
-  const r = await fetch(prog.url + rota, { method: metodo, headers: corpo === undefined ? {} : { 'Content-Type': 'application/json' }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
-  return { status: r.status, d: await r.json().catch(() => null) };
+  const r = await pedir(prog.url + rota, corpo === undefined ? { method: metodo } : { method: metodo, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  let d = null; try { d = JSON.parse(r.texto); } catch {}
+  return { status: r.status, d };
 }
 export const lerJson = (...p) => JSON.parse(fs.readFileSync(path.join(...p), 'utf8'));
 export const gravar = (p, o) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(o, null, 1)); };
