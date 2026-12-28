@@ -15,7 +15,7 @@ import { spawn, spawnSync } from 'node:child_process';
 // QUAL IA faz o trabalho (Claude Code, Codex, Antigravity, Gemini CLI), modelo e esforço: interface\ias.mjs
 // (lá ficam também as permissões de cada uma: no Claude, só ler/escrever arquivos e rodar node)
 const MAX_ETAPAS = 300;
-import { resolver, adaptador, iaInstalada, infoIA, rodarIA, pararIA, traduzirErroIA, nomeModelo, nomeEsforco, escolha as escolhaIA } from './ias.mjs';
+import { resolver, adaptador, iaInstalada, semLimite, infoIA, rodarIA, pararIA, traduzirErroIA, nomeModelo, nomeEsforco, escolha as escolhaIA } from './ias.mjs';
 import { PASTA_PREMIUM } from '../motor/premium.mjs';
 import { regrasDoPacote } from '../motor/estilos.mjs';
 import { lerPerfil, blocoVideoDoPerfil } from './perfis.mjs';
@@ -562,6 +562,7 @@ export function criarEditor(RAIZ, PROJETOS = path.join(RAIZ, 'projetos'), opcoes
       const atual = ler(id);
       if (atual && (atual.status === 'editando' || atual.status === 'na-fila')) throw new Error('Esse vídeo já está sendo editado.');
       if (!iaInstalada(ia)) throw new Error(traduzirErroIA(ia, 'ENOENT'));
+      const falta = semLimite(ia); if (falta) throw new Error(falta);
       const historico = atual?.historico || [];
       if (atual?.fim) historico.push({ inicio: atual.inicio, fim: atual.fim, status: atual.status, ajuste: atual.ajuste || null });
       // CONTINUAR DE ONDE PAROU: mesma tarefa (mesmo ajuste), com o que já foi feito e o id da conversa (se for a mesma IA)

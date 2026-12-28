@@ -191,13 +191,42 @@ const FERRAMENTAS_CLAUDE = ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Skill',
   'PowerShell(node:*)', 'PowerShell(Get-ChildItem:*)', 'PowerShell(Get-Content:*)',
   'Bash(node:*)', 'Bash(ls:*)', 'Bash(cat:*)'];
 
+// Antigravity e Gemini CLI: o mesmo limite do Claude (arquivos da pasta do programa + "node"), com as regras de permissão de cada um.
+// O arquivo de regras é gravado de novo a cada edição, fora da pasta que a IA pode mexer. O que as regras não liberam é recusado (sem
+// janela não há quem aprove). Limite de verdade para os outros comandos; o "node" em si pode tudo, como no Claude.
+const PASTA_REGRAS = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'Kaiten Studio', 'ias');
+// no Windows o Antigravity compara a linha inteira: "node" e argumentos, sem nada que junte outro comando (; & | > $ ` ou parênteses fora de aspas)
+const SO_NODE = `node( +("[^"$\`\\r\\n]*"|'[^'\\r\\n]*'|[^\\s"'();&|<>\`$]+))*`;
+const REGRAS = {
+  antigravity: { opcao: '--settings', arquivo: 'permissoes-antigravity.json', texto: () => JSON.stringify({
+    agentMode: 'accept-edits', toolPermission: 'request-review', enableTerminalSandbox: false, allowNonWorkspaceAccess: false,
+    permissions: { allow: [`command(regex:${SO_NODE})`], ask: [], deny: [] } }, null, 1) },
+  gemini: { opcao: '--admin-policy', arquivo: 'permissoes-gemini.toml', texto: () => [
+    { toolName: 'run_shell_command', commandPrefix: 'node', decision: 'allow', priority: 500 },
+    { toolName: 'run_shell_command', decision: 'deny', priority: 100 },
+    { toolName: ['web_fetch', 'google_web_search', 'mcp_*'], decision: 'deny', priority: 100 },
+  ].map((r) => '[[rule]]\n' + Object.entries(r).map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join('\n') + '\n').join('\n') },
+};
+/** a versão instalada não sabe limitar o que a IA faz? → o recado para o usuário (ela não edita); '' = pode editar */
+export function semLimite(id) {
+  return !REGRAS[id] || temOpcao(id, [], REGRAS[id].opcao) ? ''
+    : `Esta versão do ${ADAPTADORES[id].nome} não deixa limitar o que ele pode fazer no computador, então ele não edita. Abra o menu "Assistentes de IA" e clique em "Procurar atualização" (ou use outra IA).`;
+}
+/** grava as regras e devolve os argumentos que as ligam. Sem limite não roda. */
+function comRegras(id) {
+  const falta = semLimite(id); if (falta) throw new Error(falta);
+  const arq = path.join(PASTA_REGRAS, REGRAS[id].arquivo);
+  fs.mkdirSync(PASTA_REGRAS, { recursive: true }); fs.writeFileSync(arq, REGRAS[id].texto(), 'utf8');
+  return [REGRAS[id].opcao, aspas(arq)];
+}
+
 // Outras IAs não leem o CLAUDE.md nem têm a ferramenta "Skill": o pedido começa explicando onde estão as regras
 const PREAMBULO_OUTRAS = (nome) => [
   `Você é o ${nome}, trabalhando no Kaiten Studio. As regras do projeto estão no arquivo CLAUDE.md da pasta principal (escrito para o Claude Code,`,
   'mas vale igual para você): LEIA O CLAUDE.md INTEIRO ANTES DE TUDO e siga. Onde ele ou as skills dizem "o Claude", entenda "você".',
   'SKILLS: não existe ferramenta "Skill" para você. "Use a skill X" = leia .claude\\skills\\X\\SKILL.md (e o referencia.md da mesma pasta quando ela mandar).',
   'Arquivos de área citados no CLAUDE.md (.claude\\docs\\*.md, premium\\docs\\kit.md): leia quando for mexer naquela área.',
-  'Comandos: só "node" (os scripts do motor). Não use git nem npm e não apague nada fora da pasta do projeto que está editando.',
+  'Comandos: só "node" (os scripts do motor), um por vez: juntar com ; && | ou > é recusado. Não use git nem npm e não apague nada fora da pasta do projeto que está editando.',
   '',
 ].join('\n');
 
@@ -295,7 +324,7 @@ const ADAPTADORES = {
   },
 
   // Antigravity CLI (Google, comando "agy"): pedido pela entrada em stream-json ({"event":"user",...}), andamento em stream-json.
-  // Agente = --dangerously-skip-permissions (no modo sem janela o agy pula toda ação que pediria aprovação e ninguém aprova).
+  // Agente = regras de permissão (--settings, ver REGRAS): no modo sem janela o agy pula toda ação que pediria aprovação.
   antigravity: {
     nome: 'Antigravity', curto: 'Antigravity', empresa: 'Google', comando: 'agy', versao: [['--version'], ['help']],
     conta: 'conta Google (plano do Antigravity) ou chave da API do Gemini',
@@ -309,7 +338,7 @@ const ADAPTADORES = {
     esforcoOk: () => temOpcao('antigravity', [], '--effort'),
     args(modo, { modelo, esforco }) {
       return ['--input-format', 'stream-json', '--output-format', 'stream-json',
-        ...(modo === 'agente' ? ['--dangerously-skip-permissions'] : []),
+        ...(modo === 'agente' ? comRegras('antigravity') : []),
         // imagem: a ferramenta de desenhar já vem liberada; comando de terminal fica proibido
         ...(modo === 'imagem' && temOpcao('antigravity', [], '--settings') ? ['--settings', 'permissoes.json'] : []),
         ...(modelo ? ['--model', modelo] : []), ...(esforco && this.esforcoOk() ? ['--effort', esforco] : [])];
@@ -341,7 +370,7 @@ const ADAPTADORES = {
   },
 
   // Gemini CLI (Google): pedido pela entrada + "-p" curto (o -p é somado ao que vem pela entrada), andamento em stream-json.
-  // Agente = --approval-mode yolo (sem janela, o "default" recusa todo comando). Lê GEMINI.md, não o CLAUDE.md.
+  // Agente = --approval-mode auto_edit (arquivos da pasta) + regras (--admin-policy, ver REGRAS) para liberar só o node. Lê GEMINI.md, não o CLAUDE.md.
   gemini: {
     nome: 'Gemini CLI', curto: 'Gemini', empresa: 'Google', comando: 'gemini', versao: [['--version']],
     conta: 'conta Google ou chave da API do Gemini',
@@ -354,7 +383,7 @@ const ADAPTADORES = {
     esforcos: { '': 'Padrão do modelo' },
     esforcoOk: () => false,
     args(modo, { modelo }) {
-      return ['--output-format', 'stream-json', '--approval-mode', modo === 'agente' ? 'yolo' : 'default',
+      return ['--output-format', 'stream-json', '--approval-mode', modo === 'agente' ? 'auto_edit' : 'default', ...(modo === 'agente' ? comRegras('gemini') : []),
         ...(temOpcao('gemini', [], '--skip-trust') ? ['--skip-trust'] : []),
         ...(modelo ? ['-m', modelo] : []), '-p', aspas('Siga o pedido acima.')]; // ASCII: passa pelo cmd do Windows
 
