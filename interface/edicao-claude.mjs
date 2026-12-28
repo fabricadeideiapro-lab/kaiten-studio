@@ -138,7 +138,11 @@ export function criarEditor(RAIZ, PROJETOS = path.join(RAIZ, 'projetos'), opcoes
       'Não há ninguém para responder perguntas: nunca pergunte nada, decida da melhor forma e anote as dúvidas.',
       'Antes de cada etapa, escreva UMA frase curta dizendo o que vai fazer (ex.: "Reconhecendo a fala do vídeo...").',
       'A descrição (description) de cada comando também deve ser em português, curta (o usuário vê na tela).',
-      'Para comandos, use só "node" (os scripts do motor, ou node -e para pequenas tarefas como converter um .bat para CRLF).',
+      'Para comandos, use só "node" (os scripts do motor, ou node -e para pequenas tarefas).',
+      'NÃO LEIA O CÓDIGO DO MOTOR (motor\\*.mjs, *.html, premium\\motor) para montar um vídeo: é enorme e não ajuda. Campos, cenas e regras do estilo saem em',
+      'node motor\\guia.mjs (--estilo ID, --cena a,b, --campos [script]); volume, tempos, legenda e dúvidas comuns estão em .claude\\docs\\motor.md.',
+      'Para fechar, use UM comando: node motor\\finalizar.mjs --pasta video-X (gera, mede, tira as folhas de quadros e cria o atalho .bat). Depois OLHE TODAS as',
+      'folhas que ele listar (Read) e resolva os avisos: essa conferência com os olhos é obrigatória.',
       'Use as skills do projeto: editar-video (roteiro geral), escutar-fala, motion-graphics, audio, video-tutorial, video-animado (pedido com tipo \"animado\": vídeo feito do zero) e, no fim, conferir-video.',
       'Pedido com tipo "cortes" (vídeo longo → vários curtos) ou "carrossel" (post em imagens): siga a skill com esse nome (cortes / carrossel) e o referencia.md da pasta dela.',
       'Vídeo animado: siga a seção "Estilo x roteiro" da skill video-animado. Com estilo escolhido, ele guia o vídeo inteiro, mas TUDO o que o roteiro',
@@ -168,6 +172,14 @@ export function criarEditor(RAIZ, PROJETOS = path.join(RAIZ, 'projetos'), opcoes
     ];
     const ped = (() => { try { return JSON.parse(fs.readFileSync(path.join(pasta(id), 'pedido.json'), 'utf8')); } catch { return {}; } })();
     const ehCortes = ped.tipo === 'cortes';
+    // imagens de apoio: as do formulário e as baixadas depois pelo Banco de mídia (tudo que está em materiais\)
+    if (['somente-video', 'video-narracao', 'tutorial'].includes(ped.formato)) {
+      let imgs = []; try { imgs = fs.readdirSync(path.join(pasta(id), 'materiais')).filter((f) => /\.(png|jpe?g|webp|svg|gif)$/i.test(f)); } catch {}
+      if (imgs.length) base.push(`IMAGENS DE APOIO do usuário (${imgs.length}): ${imgs.slice(0, 60).map((f) => 'materiais/' + f).join(', ')}${imgs.length > 60 ? '...' : ''}.`,
+        'OLHE cada uma (Read) e ponha no edicao.json em "imagens": [{ "arquivo": "materiais/x.png", "t", "ate" }] (skill editar-video, "Imagens de apoio"): no momento que o',
+        'roteiro pedir ou, se ele não disser, quando a fala tratar daquilo. Imagem que não combinar com nada fica de fora: diga qual e por quê na última mensagem.');
+    }
+    if (ehCortes) base.push('Nunca abra o trabalho\\visual.json (medição enorme da imagem): os momentos fortes que saem dele já vêm no cortes.mjs --texto.');
     if (ped.estilo && ped.estilo !== 'livre') base.push(...regrasDoPacote(ped.estilo)); // estilo importado pronto (.zip)
     // ESTILO LIVRE: o usuário é o diretor. Executar exatamente o que ele descreveu e provar isso no livre-checklist.md
     if (ped.estilo === 'livre') base.push(
@@ -213,8 +225,8 @@ export function criarEditor(RAIZ, PROJETOS = path.join(RAIZ, 'projetos'), opcoes
       : ajuste && ehCortes
       ? [`Os cortes da pasta projetos\\video-${id} JÁ FORAM FEITOS (cortes\\cortes.json + edicao.json com a lista "cortes"). O usuário pediu:`, `«${ajuste}»`,
         'Siga a skill cortes. Mexa SÓ no que foi pedido: ajuste de um corte = mude só aquele item da lista "cortes" do edicao.json e refaça',
-        'só ele com  node motor\\cortes.mjs --pasta video-' + id + ' --so N ; mais cortes = acrescente itens novos no fim da lista e gere só eles com --so N1,N2,N3.',
-        'Nunca rode o cortes.mjs sem --so (refaria todos). Confira o(s) corte(s) refeito(s) com conferir.mjs e folha.mjs --de cortes\\NN-....mp4.',
+        'só ele com  node motor\\finalizar.mjs --pasta video-' + id + ' --so N ; mais cortes = acrescente itens novos no fim da lista e gere só eles com --so N1,N2,N3.',
+        'Nunca rode o finalizar.mjs nem o cortes.mjs sem --so (refaria todos). O finalizar.mjs já mede e tira a folha do(s) corte(s) refeito(s): olhe a folha.',
         'Se o título mudar, o arquivo do corte muda de nome: o cortes.mjs cuida disso. Na última mensagem diga o que mudou em cada corte.']
       : ajuste
       ? [`O vídeo da pasta projetos\\video-${id} JÁ FOI EDITADO. O usuário pediu este ajuste:`, `«${ajuste}»`,
@@ -228,7 +240,7 @@ export function criarEditor(RAIZ, PROJETOS = path.join(RAIZ, 'projetos'), opcoes
           'última mensagem (a nova vale; o app troca o modelo aprovado do canal por este vídeo).'] : [])]
       : temSaida
       ? [`O vídeo da pasta projetos\\video-${id} JÁ ESTÁ PRONTO (o resultado já existe: video_editado.mp4, ou a pasta cortes\\ ou carrossel\\). NÃO refaça a edição:`,
-        'só VALIDE se está ok — siga a skill conferir-video (conferir.mjs + folha.mjs --de final) e compare com o pedido.json, o roteiro.txt e o CLAUDE.md.',
+        'só VALIDE se está ok — siga a skill conferir-video (node motor\\finalizar.mjs --pasta video-' + id + ' --so-conferir) e compare com o pedido.json, o roteiro.txt e o CLAUDE.md.',
         'Só corrija e gere de novo se achar um problema de verdade (formato/resolução, volume fora de -14 LUFS, legenda errada ou fora da tela,',
         'texto que pula cortado, pedido do roteiro que ficou de fora). Se estiver tudo certo, não mexa em nada.',
         'Se faltar o atalho .bat da pasta, crie.']
@@ -236,7 +248,7 @@ export function criarEditor(RAIZ, PROJETOS = path.join(RAIZ, 'projetos'), opcoes
         'leia o pedido.json e o roteiro.txt, monte o edicao.json (o formato já vem no pedido), transcreva, confira e corrija o texto,',
         'gere o resultado (video_editado.mp4; nos cortes, a pasta cortes\\ com cortes.json; no carrossel, a pasta carrossel\\) e crie o atalho .bat da pasta.',
         ...(revisar ? ['CORTES COM REVISÃO: escolha os trechos e monte o edicao.json completo (titulo, inicio, fim, carimbos, chamada, legendaPost, hashtags',
-          'e também "nota" de 1 a 10 e "motivo" em 1 frase curta para cada corte) e PARE: NÃO rode o cortes.mjs para gerar os vídeos.',
+          'e também "nota" de 1 a 10 e "motivo" em 1 frase curta para cada corte) e PARE: NÃO rode o cortes.mjs nem o finalizar.mjs para gerar os vídeos.',
           'O usuário vai revisar os trechos numa linha do tempo e gerar pela tela. Pode rodar o cortes.mjs --texto e o folha.mjs normalmente.',
           'Na última mensagem, diga quantos trechos sugeriu e que ele pode revisar e gerar em Meus vídeos → "Revisar cortes".'] : [])];
     const fim = [
@@ -272,6 +284,8 @@ export function criarEditor(RAIZ, PROJETOS = path.join(RAIZ, 'projetos'), opcoes
   function descreverFerramenta(nome, inp = {}) {
     const cmd = String(inp.command || '');
     const arq = inp.file_path ? path.basename(inp.file_path) : '';
+    if (/finalizar\.mjs/.test(cmd)) return /--so-conferir/.test(cmd) ? 'Medindo o vídeo e tirando os quadros' : 'Gerando e conferindo o resultado';
+    if (/guia\.mjs/.test(cmd)) return 'Consultando o guia das cenas e do estilo';
     if (/transcrever\.mjs/.test(cmd)) return 'Reconhecendo a fala (Whisper)';
     if (/personagens\.mjs/.test(cmd)) return /--falas/.test(cmd) ? 'Vendo o tempo de cada fala' : 'Montando as vozes dos personagens';
     if (/tutorial\.mjs/.test(cmd)) return /--ate\s+tela/.test(cmd) ? 'Juntando a gravação de tela' : 'Gerando o vídeo tutorial';

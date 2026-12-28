@@ -69,7 +69,8 @@ edição. Pedido: `pedido.json` `tipo: "cortes"` + `modo` (separados | melhores)
   **relativo ao ritmo normal da live** (mediana de ±60 s). Abrir mapa/menu/celular/loading também muda a tela: cai se um lado da troca
   fica parado ou se a tela de antes/depois se REPETE na live. Nota 0–10 por tipo + 3 com **🗣 reação** (pico de voz novo e no top 10%
   nos 5 s depois = o streamer reagiu; é o sinal mais forte). O `--texto` marca **🎬TELA** nos parágrafos, lista "🎬 Momentos de imagem"
-  e soma na nota dos 🎯 candidatos (`--sem-imagem` pula). Cache em `trabalho\visual.json` (`ao-vivo.mp4` mede só a parte nova).
+  e soma na nota dos 🎯 candidatos (`--sem-imagem` pula). Cache em `trabalho\visual.json` (`ao-vivo.mp4` mede só a parte nova);
+  **a IA nunca lê esse arquivo** (centenas de KB): o que serve já sai no `--texto`.
   O "Editar agora" mede antes do Claude (`prepararImagem` no `edicao-claude.mjs`). Ainda sobra menu/mapa: o Claude confere com `folha.mjs --t`.
 - **Rosto sempre enquadrado** (`motor\rosto.mjs`, sem IA paga): no layout Normal com vídeo deitado, o 9:16 **segue o rosto de quem fala**.
   Detector UltraFace (`motor\modelos\rosto-rfb640.onnx`, MIT, ~18 ms/quadro no onnxruntime-node que já vem com o Whisper): lê o trecho

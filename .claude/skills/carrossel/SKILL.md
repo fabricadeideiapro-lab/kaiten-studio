@@ -8,7 +8,7 @@ description: Cria carrossel/post em imagens do Kaiten Studio (Instagram feed 4:5
 > **Kit Premium:** paletas e fontes extras e os modelos prontos de carrossel (`pedido.modelo`, `premium\carrossel\`) vêm do kit; sem ele, use a paleta `kaiten`
 > e as fontes do programa (montserrat-900, poppins-500).
 
-Regras gerais no CLAUDE.md; detalhes técnicos em `referencia.md` (nesta pasta). Campos de cada slide: topo do `motor\carrossel.mjs`.
+Regras gerais no CLAUDE.md; detalhes técnicos em `referencia.md` (nesta pasta). Campos de cada slide: `node motor\guia.mjs --campos carrossel`.
 
 > **Marca** (`pedido.marca`): copie `"marca": "<id>"` para o edicao.json. Logo, vinhetas e (animado/carrossel) cores, fontes e @ saem sozinhos
 > (motormarca.mjs). Use as `hashtags` do pedido na legenda do post. O que o pedido trouxer explícito (cores, fonte, chamada) vence a marca.
@@ -34,13 +34,9 @@ Regras gerais no CLAUDE.md; detalhes técnicos em `referencia.md` (nesta pasta).
 - Números, leis, prazos e dados que o usuário não escreveu: use só se tiver certeza e **avise para conferir**.
 
 ## 3. Gerar e conferir
-`node motor\carrossel.mjs --pasta video-X` → olhe `trabalho\carrossel-folha.jpg` (Read) e, se precisar, um slide
+`node motor\finalizar.mjs --pasta video-X` (gera os slides e o atalho `.bat`) → olhe `trabalho\carrossel-folha.jpg` (Read) e, se precisar, um slide
 inteiro (`carrossel\03.png`). Confira: texto legível, nada cortado, destaque no lugar certo, ritmo entre os slides.
 Corrija e refaça (`--so N` refaz um slide).
-
-## 4. Atalho
-`projetos\video-X\Editar video do X.bat` (começa com `cd /d "%~dp0..\.."`, roda `node motor\carrossel.mjs --pasta video-X`
-e abre `projetos\video-X\carrossel`). Converter para CRLF.
 
 ## Última mensagem
 Quantos slides, o tema de cada um em 1 linha, a legenda do post e os dados que o usuário precisa conferir.

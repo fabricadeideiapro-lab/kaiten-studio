@@ -93,6 +93,8 @@
   + `ferramentas.css` (carregados depois do script principal do index.html e usando as funções dele).
 - Ao enviar, cria `projetos\video-<nome>\` com os vídeos, a narração, `roteiro.txt` e **`pedido.json`**
   (`titulo, formato, roteiro, musica, plataformas, videos, narracao, status`).
+- **Imagens de apoio** (`criarMateriais` no index.html; Vídeo animado, Editar novo vídeo e Tutorial): envio `tipo=material` → `materiais\` + `pedido.materiais`.
+  Imagem solta na área dos vídeos também vai para lá. O "Editar agora" lista à IA tudo que há em `materiais\` (inclusive o que veio do Banco de mídia).
 - "Chamada no final" (tutorial e animado) vem vazia: o usuário escreve a dele (vazio no `pedido.json` → o Claude escolhe
   uma que combine com o assunto).
 - **Botão "Editar agora"** (na tela "Pedido salvo" e em "Meus vídeos"): o servidor roda o Claude Code do usuário sozinho
@@ -130,7 +132,9 @@
   (`refeito` no claude.json diz se gerou de novo).
 - **Menu Roteiro** (`interface\roteiro-claude.mjs`, POST `/api/roteiro`): ideia + tipo/duração/tom → `claude -p --tools ""
   --no-session-persistence` numa pasta temporária → texto (título, roteiro com tempos e "Na tela:", legenda do post, hashtags) só
-  para copiar. **O roteiro não é salvo** (nem pasta, nem sessão). Um roteiro por vez; fechar a tela mata o processo.
+  para copiar. **Imagens do banco de mídia** (`broll`: apoio | documentario; só nos tipos narração e animado): o roteiro sai com linhas
+  `B-ROLL: vídeo|foto | busca em inglês | o que deve aparecer`, que o vídeo animado busca (skill video-animado) e que ninguém lê em voz alta
+  (filtros em `gerar-voz.mjs`, `personagens.mjs` e `ferramentas.js`: a linha tem que começar com `B-ROLL:`). **O roteiro não é salvo** (nem pasta, nem sessão). Um roteiro por vez; fechar a tela mata o processo.
   **Perfis** (os mesmos PERFIS DE CANAL do vídeo: `interface\perfis.mjs`, `projetos\perfis\<id>\perfil.json`, ver `.claude\docs\perfis.md`; a atualização não mexe): nome, sobre o
   canal, regras e até 12 roteiros-modelo (anexar .txt/.md/.srt/.vtt ou colar; Word/PDF = copiar e colar) + as escolhas padrão
   (tipo/duração/tom/público/chamada). Com perfil, o `/api/roteiro` recebe `perfil: <id>` e o servidor lê o perfil e põe os modelos

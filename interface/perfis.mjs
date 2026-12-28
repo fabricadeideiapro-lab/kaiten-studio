@@ -51,7 +51,7 @@ const gravarJson = (f, obj) => { fs.mkdirSync(path.dirname(f), { recursive: true
 export const pastaDoPerfil = (id) => (slug(id) ? path.join(PASTA_PERFIS, slug(id)) : null);
 const arquivoDe = (id) => path.join(pastaDoPerfil(id), 'perfil.json');
 
-const ESCOLHAS = { tipo: ['fala', 'narracao', 'animado', 'tutorial'], duracao: ['15', '30', '60', '90', '180', '600'], tom: ['informativo', 'engracado', 'curiosidade', 'polemico', 'inspirador', 'vendas'] };
+const ESCOLHAS = { tipo: ['fala', 'narracao', 'animado', 'tutorial'], duracao: ['15', '30', '60', '90', '180', '600'], tom: ['informativo', 'engracado', 'curiosidade', 'polemico', 'inspirador', 'vendas'], broll: ['nao', 'apoio', 'documentario'] };
 export const FORMATOS = ['animado', 'tutorial', 'somente-video', 'video-narracao', 'cortes'];
 export const PAPEIS = { webcam: 'webcam (fica em loop no canto)', mascote: 'mascote / personagem do canal', logo: 'logo / selo', material: 'imagem ou vídeo que aparece sempre', musica: 'música do canal', vinheta: 'vinheta', referencia: 'vídeo de referência (só para estudar)', outro: 'outro arquivo' };
 const EXT = { video: ['.mp4', '.mov', '.mkv', '.webm', '.avi', '.m4v'], imagem: ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif'], audio: ['.mp3', '.wav', '.m4a', '.ogg', '.aac', '.flac'] };

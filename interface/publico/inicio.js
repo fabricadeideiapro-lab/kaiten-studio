@@ -43,15 +43,16 @@ IN.abrir();
   const chamada = (c) => `Chamada no final: ${$(c).value.trim() ? `"${$(c).value.trim()}"` : 'a IA escolhe'}`;
   const postar = (g) => { const v = $$('.chip.sel', $(g)).map(limpo); return v.length ? `Postar em: ${v.join(', ')}` : ''; };
   const webcam = (g) => `Webcam: ${$('.arquivo', $(g)) ? 'sim' : 'não'}`;
+  const imagens = (g) => `Imagens: ${$(g).children.length || 'nenhuma'}`;
   const RESUMOS = {
-    novo: () => [musica('#n-musica'), $('#n-bloco-modelo').classList.contains('escondido') ? '' : `Modelo pronto: ${chip('#n-modelo') || 'nenhum'}`,
+    novo: () => [imagens('#n-lista-material'), musica('#n-musica'), $('#n-bloco-modelo').classList.contains('escondido') ? '' : `Modelo pronto: ${chip('#n-modelo') || 'nenhum'}`,
       $('#n-bloco-enxugar').classList.contains('escondido') ? '' : `Pausas: ${valorUnico($('#n-enxugar')) === 'nao' ? 'manter' : 'cortar'}`, `Recorte: ${$('#n-recorte-usar').checked ? 'sim' : 'não'}`,
       `Trocar fundo ou esconder rosto: ${valorUnico($('#n-fundo')) || valorUnico($('#n-rosto')) ? 'sim' : 'não'}`, webcam('#n-webcam'), postar('#n-plataformas')],
     animado: () => [`Transição: ${chip('#a-transicao') || 'a do estilo'}`, $('#a-bloco-cores').classList.contains('escondido') ? '' : `Cores: ${$('#a-visual .paleta.sel small')?.textContent || 'padrão'}`,
       `Duração: ${chip('#a-duracao')}`, musica('#a-musica'), `3D: ${chip('#a-tres')}`, $('#a-lista-ap').children.length ? 'com personagem' : '', webcam('#a-webcam'), postar('#a-plataformas')],
     cortes: () => [`Layout: ${limpo($('#c-layouts .c-layout.sel')).toLowerCase()}`, `Pausas: ${limpo($('#c-enxugar .opcao.sel b')).toLowerCase()}`,
       `Seu pedido: ${$('#c-roteiro').value.trim() ? 'escrito' : 'nenhum'}`, musica('#c-musica'), chamada('#c-chamada')],
-    tutorial: () => { const t = $$('#t-efeitos .chip'), s = t.filter((c) => c.classList.contains('sel')); return [`Efeitos: ${s.length === t.length ? 'todos' : s.length ? `${s.length} de ${t.length}` : 'nenhum'}`, musica('#t-musica'), chamada('#t-chamada'), webcam('#t-webcam'), postar('#t-plataformas')]; },
+    tutorial: () => { const t = $$('#t-efeitos .chip'), s = t.filter((c) => c.classList.contains('sel')); return [`Efeitos: ${s.length === t.length ? 'todos' : s.length ? `${s.length} de ${t.length}` : 'nenhum'}`, imagens('#t-lista-material'), musica('#t-musica'), chamada('#t-chamada'), webcam('#t-webcam'), postar('#t-plataformas')]; },
     carrossel: () => [$('#k-bloco-modelo').classList.contains('escondido') ? '' : `Modelo pronto: ${chip('#k-modelo') || 'nenhum'}`, `Cores: ${$('#k-visual .paleta.sel small')?.textContent || 'padrão'}`,
       `Slides: ${chip('#k-slides')}`, `Imagens: ${$('#k-lista').children.length || 'nenhuma'}`, chamada('#k-chamada')],
   };

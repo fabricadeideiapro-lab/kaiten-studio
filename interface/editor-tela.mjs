@@ -118,6 +118,9 @@ export function criarEditorTela({ RAIZ, pastaDoProjeto, ffmpeg, enviarArquivo, e
       const anda = (t) => (t >= y ? +(t - (y - x)).toFixed(3) : t);
       cfg.carimbos = (cfg.carimbos || []).filter((c) => !(c.t > x && c.t < y)).map((c) => ({ ...c, t: anda(c.t), ...(c.ate !== undefined ? { ate: Math.max(anda(c.t) + 0.3, c.ate > x && c.ate < y ? x : anda(c.ate)) } : {}) }));
       cfg.sons = (cfg.sons || []).filter((s) => !(s.t > x && s.t < y)).map((s) => ({ ...s, t: anda(s.t) }));
+      // imagens de apoio: a que ficou inteira dentro do corte sai; a que passa por ele encolhe
+      if (Array.isArray(cfg.imagens)) cfg.imagens = cfg.imagens.map((m) => ({ ...m, t: +m.t || 0, ate: m.ate ?? (+m.t || 0) + 3 })).filter((m) => !(m.t >= x && m.ate <= y))
+        .map((m) => ({ ...m, t: m.t > x && m.t < y ? x : anda(m.t), ate: m.ate > x && m.ate < y ? x : anda(m.ate) }));
     }
     guardar(P, ['edicao.json', 'legenda.srt', 'palavras_enxuto.json', 'trabalho/enxugar.json', 'trabalho/enxuto.mp4', 'trabalho/enxuto-narracao.wav']);
     fs.writeFileSync(arq, JSON.stringify(cfg, null, 2));

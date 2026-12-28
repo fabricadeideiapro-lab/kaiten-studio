@@ -48,6 +48,14 @@
 //   remover    (opcional) [[a, b]] trechos cortados à mão no editor da tela (tempo do vídeo original; rode o enxugar.mjs antes)
 //   webcam     (opcional) { arquivo, modo: acompanhar|loop, posicao, formato, tamanho, borda, som, ajuste, ... } webcam por cima
 //              (picture-in-picture; sem o campo, vale a do pedido.json) — detalhes em "webcam por cima", mais abaixo
+//   imagens    (opcional) [ { arquivo, t, ate, modo, x, y, largura, encaixe, borda, som, vol } ] fotos, prints, logos e cards do usuário por cima do vídeo
+//              (a fala continua). Ficam por baixo da webcam, da legenda e dos textos que pulam. t/ate em s do vídeo pronto (ate padrão: t + 3)
+//              arquivo: a partir da pasta do vídeo ("materiais/print.png"): PNG, JPG, WEBP, SVG ou GIF (só o 1º quadro)
+//              modo: cartao (cantos redondos, borda e sombra) | solta (sem moldura: logo ou recorte de fundo transparente) | cheia (cobre a tela,
+//              com zoom lento). Sem o campo: solta se tiver fundo transparente, senão cartao
+//              largura: % da tela (cartao 82 em pé / 56 deitado; solta 60 / 34; diminui sozinha para caber); x, y = CENTRO em px (padrão: no meio
+//              da área livre, sem encostar na legenda) · borda: "#RRGGBB" | false (cartao; padrão branca)
+//              encaixe (modo cheia): "cortar" | "fundo-borrado" (imagem inteira); padrão automático pela proporção · som: efeito na entrada
 //   --config ARQUIVO  usa outro arquivo de ajustes no lugar do edicao.json
 //
 // Formato "vídeo + narração" (o vídeo só tem som de fundo):
@@ -79,6 +87,7 @@ import { criarMesa, gerarAmbiente, aplicarEco, AMBIENTES } from './efeitos.mjs';
 import { somDoUsuario, caminhoSom } from './sons.mjs';
 import { carregarPremium, PASTA_PREMIUM } from './premium.mjs';
 import { andar, ffmpegAndando } from './andamento.mjs';
+import { prepararImagens, filtrosImagens } from './imagens.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FFMPEG = exigirFfmpeg();
@@ -322,6 +331,7 @@ if (LEG_ATIVA) blocos.forEach((b, k) => {
     }
   });
 });
+const CAIXAS = []; // onde fica cada texto que pula (para avisar se cobrir uma imagem de apoio)
 for (const c of CARIMBOS) {
   const ate = Math.min(c.ate ?? DUR, DUR);
   // diminui sozinho se a linha for comprida (cabe em ~920 px no vertical, ~1700 no horizontal, contando o zoom e o pulo)
@@ -332,6 +342,7 @@ for (const c of CARIMBOS) {
   const anim = `\\fscx170\\fscy170\\t(0,110,\\fscx92\\fscy92)\\t(110,190,\\fscx100\\fscy100)`;
   const pulso = c.final ? '\\t(400,900,\\fscx106\\fscy106)\\t(900,1400,\\fscx100\\fscy100)\\t(1400,1900,\\fscx106\\fscy106)\\t(1900,2400,\\fscx100\\fscy100)\\t(2400,2900,\\fscx106\\fscy106)\\t(2900,3400,\\fscx100\\fscy100)' : '';
   const giro = c.final ? -3 : (c.t * 7) % 2 > 1 ? 4 : -4;
+  { const w = Math.min(W, maiorLinha * tam * 0.75), h = c.txt.split('|').length * tam; CAIXAS.push({ nome: `o texto "${c.txt}"`, x: (W - w) / 2, y: y - h / 2, w, h, t: c.t, ate }); }
   ev.push(`Dialogue: 3,${tempo(c.t)},${tempo(ate)},Carimbo,,0,0,0,,{\\an5\\pos(${W / 2},${y})\\fs${tam}\\frz${giro}\\c${CORES[c.cor || 'branco']}${fade}${anim}${pulso}}${c.txt.split('|').join('\\N')}`);
   if (c.final) ev.push(`Dialogue: 5,${tempo(c.t)},${tempo(c.t + 0.35)},Flash,,0,0,0,,{\\an7\\pos(0,0)\\p1\\c&HFFFFFF&\\alpha&H30&\\t(0,350,\\alpha&HFF&)}m 0 0 l ${W} 0 ${W} ${H} 0 ${H}{\\p0}`);
 }
@@ -344,6 +355,15 @@ if (Array.isArray(CFG.elementos) && CFG.elementos.length) {
     ev.push(...EL.eventos); IMAGENS.push(...EL.imagens);
     for (const a of EL.avisos) console.log('Aviso: ' + a);
   }
+}
+// imagens de apoio do usuário por cima do vídeo — "imagens": [{ arquivo, t, ate, modo, ... }] (motor\imagens.mjs)
+let APOIO = [];
+if (Array.isArray(CFG.imagens) && CFG.imagens.length) {
+  if (WEBCAM) CAIXAS.push({ nome: 'a webcam', x: WEBCAM.x, y: WEBCAM.y, w: WEBCAM.bw, h: WEBCAM.bh, t: 0, ate: DUR });
+  const r = await prepararImagens(CFG.imagens, { pasta: PASTA, trab: TRAB, W, H, dur: DUR, legY: LEG_ATIVA && blocos.length ? LEG_Y : null, legTam: LEG_TAM, ocupado: CAIXAS });
+  APOIO = r.itens;
+  for (const a of r.avisos) console.log('Aviso: ' + a);
+  if (APOIO.length) console.log(`   ${APOIO.length} ${APOIO.length === 1 ? 'imagem' : 'imagens'} de apoio por cima do vídeo`);
 }
 const ass = `[Script Info]
 ScriptType: v4.00+
@@ -378,6 +398,7 @@ const SONS_FALTANDO = new Set();
 const tocarSom = (som, t, vol) => { if (!MESA.tocar(som, t, vol)) SONS_FALTANDO.add(som); };
 if (CFG.whooshInicio !== false) tocarSom('whoosh', 0.05);
 for (const c of CARIMBOS) if (c.som) tocarSom(c.som, c.t);
+for (const im of APOIO) if (im.som) tocarSom(im.som, im.t, im.vol);
 for (const s of CFG.sons || []) if (s?.som) tocarSom(s.som, s.t, s.vol); // sons avulsos: [{ t, som, vol }] (tutorial: cliques, setas, passos)
 if (SONS_FALTANDO.size) console.log(`Aviso: sem os sons ${[...SONS_FALTANDO].join(', ')} — ${MESA.nomes.length ? `existem: ${MESA.nomes.join(', ')}` : 'nenhum efeito instalado'} (os efeitos prontos vêm do Kit Premium; importe os seus em Sons e músicas).`);
 if (Array.isArray(CFG.eco) && CFG.eco.length) { aplicarEco(L, R, SR, CFG.eco); console.log(`   eco em ${CFG.eco.length} trecho(s)`); }
@@ -452,6 +473,8 @@ const FONTES = `'${path.join(RAIZ, 'fontes').replace(/\\/g, '/').replace(/:/g, '
 const nitidez = PEQUENO ? 'unsharp=5:5:0.9:5:5:0.0,' : '';
 const zoomEtc = (FILTRO_COR ? FILTRO_COR + ',' : '') + `scale=w='trunc(${W}*${Z}/2)*2':h='trunc(${H}*${Z}/2)*2':eval=frame:flags=bicubic,`
   + `crop=${W}:${H},setsar=1,`
+  // imagens de apoio: depois do zoom (não tremem no punch-in), por baixo da webcam e da legenda
+  + (APOIO.length ? 'format=yuv420p[vap0];[vapf]' : '')
   // webcam por cima: depois do zoom (não treme no punch-in) e antes da legenda (os textos ficam por cima dela)
   + (WEBCAM ? `format=yuv420p[vz];[${WEBCAM.borda > 0 ? 'vz2' : 'vz'}][cami]overlay=${WEBCAM.x + WEBCAM.borda}:${WEBCAM.y + WEBCAM.borda}:eof_action=pass:enable=@APARECE@,` : '')
   + `ass=legenda.ass:fontsdir=${FONTES}${IMAGENS.length ? '[vimg0]' : LOGO ? '[vb]' : '[v]'}`;
@@ -485,6 +508,10 @@ if (AMBIENTE) { entradasAudio.push('-i', 'ambiente.wav'); filtro.push(`[${idx}:a
 mix.push('[1:a]');
 if (LOGO) { entradasAudio.push('-i', LOGO); filtro.push(filtroLogo(MARCA, W, H, idx)); idx++; }
 if (WEBCAM) { filtro.push(...filtroWebcam(idx)); idx++; for (let i = 0; i < filtro.length; i++) filtro[i] = filtro[i].replace('@APARECE@', WEBCAM.aparece); }
+if (APOIO.length) {
+  for (const im of APOIO) entradasAudio.push('-framerate', String(FPS), '-i', im.png);
+  filtro.push(...filtrosImagens(APOIO, { de: 'vap0', para: 'vapf', idx, W, H, fps: FPS })); idx += APOIO.length;
+}
 // imagens por cima (emojis/figurinhas): depois da legenda, antes da logo; caem de leve ao entrar
 IMAGENS.forEach((im, k) => {
   entradasAudio.push('-loop', '1', '-framerate', String(FPS), '-t', DUR.toFixed(3), '-i', im.png);

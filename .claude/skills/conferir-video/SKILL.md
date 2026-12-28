@@ -8,6 +8,9 @@ description: Confere um vídeo pronto do Kaiten Studio antes de entregar — for
 O Claude não assiste nem ouve o vídeo: confere **medindo** (`conferir.mjs`) e **olhando quadros** (`folha.mjs`).
 Não diga "pronto" sem os dois.
 
+**Acabou de rodar o `finalizar.mjs`?** Ele já fez as medidas e as folhas abaixo: não rode de novo, só leia os AVISOS e **olhe todas as folhas** que ele
+listou. Vídeo já pronto, sem gerar de novo: `node motor\finalizar.mjs --pasta video-<nome> --so-conferir` faz os passos 1 e 2 de uma vez.
+
 ## 1. Medir
 ```
 node motor\conferir.mjs --pasta video-<nome>
@@ -38,7 +41,7 @@ Para um instante específico: `node motor\folha.mjs --pasta video-<nome> --de fi
 sentido, nomes errados e repetições. Compare com o `roteiro.txt` se existir.
 
 ## 4. Corrigir e repetir
-Ajuste o `edicao.json`, rode o `editar.mjs` (ou `tutorial.mjs`) de novo e repita 1–2. Se o `video_editado.mp4`
+Ajuste o `edicao.json`, rode o `finalizar.mjs` de novo e olhe as folhas novas. Se o `video_editado.mp4`
 estiver aberto em outro programa, o motor avisa e deixa o novo em `trabalho\saida-parcial.mp4`.
 
 ## 5. Avisar

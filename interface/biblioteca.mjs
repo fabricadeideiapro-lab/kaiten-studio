@@ -27,7 +27,7 @@ export function promptEstilo(id, ajuste, temSaida, info = {}) {
     'Não há ninguém para responder perguntas: nunca pergunte nada, decida da melhor forma e anote as dúvidas.',
     'Antes de cada etapa, escreva UMA frase curta dizendo o que vai fazer. A descrição de cada comando também em português, curta.',
     'Para comandos, use só "node" (os scripts do motor, ou node -e para pequenas tarefas como copiar um arquivo ou converter um .bat para CRLF).',
-    'Siga o CLAUDE.md, a skill video-animado e o .claude\\skills\\video-animado\\referencia.md (seções "ESTILOS DE EDIÇÃO", "ESTILOS DE MOTION DESIGN" e "TRANSIÇÕES").',
+    'Siga o CLAUDE.md, a skill video-animado e o .claude\\skills\\video-animado\\referencia.md (seções "ESTILOS DE EDIÇÃO", "ESTILOS DE MOTION DESIGN" e "TRANSIÇÕES"). As regras de cada estilo ficam em .claude\\skills\\video-animado\\estilos\\<id>.md (um arquivo por estilo; veja um pronto com node motor\\guia.mjs --estilo <id>).',
     'Um estilo é um MOLDE: todo vídeo animado que o usuário pedir com ele vai sair desse jeito. Mudar o estilo = mudar os vídeos futuros com ele.',
   ];
   const gerarExemplo = (oQue) => [
@@ -50,8 +50,8 @@ export function promptEstilo(id, ajuste, temSaida, info = {}) {
     '  do estilo em motor\\animado.html, motor\\cenas-motion.js ou motor\\tres.js. Código que outros estilos também usam: a mudança só vale para este',
     `  estilo (condição pelo id "${estiloId || '<id>'}") — nunca mude o jeito dos outros estilos sem o usuário pedir;`,
     '- jeito de MONTAR os vídeos (que cenas usar, ritmo, quanto 3D, tamanho/tom dos textos, o que evitar, chamada final): nas regras deste',
-    '  estilo na skill .claude\\skills\\video-animado\\SKILL.md (é o que o Claude lê ao fazer um vídeo com ele). Escreva como regra clara;',
-    `- se mudou o que o estilo tem ou como ele é, atualize o "desc" no ESTILOS e a linha dele no .claude\\skills\\video-animado\\referencia.md (sem datas) e o ${pasta}\\estilo.json`,
+    '  estilo no .claude\\skills\\video-animado\\estilos\\<id do estilo>.md (é o que o Claude lê ao fazer um vídeo com ele; se não existir, crie, e as regras novas valem sobre as do Kit Premium). Escreva como regra clara;',
+    `- se mudou o que o estilo tem ou como ele é, atualize o "desc" no ESTILOS e os "Detalhes técnicos" desse mesmo arquivo (sem datas) e o ${pasta}\\estilo.json`,
     '  ({ "id", "nome", "descricao" }).',
   ];
   let tarefa;
@@ -74,12 +74,12 @@ export function promptEstilo(id, ajuste, temSaida, info = {}) {
       `   O "${pedido.baseDe}" não pode mudar em nada.`,
       ...(noPacote(pedido.baseDe) ? [`   ATENÇÃO: o "${pedido.baseDe}" foi importado pronto. Em vez de mexer no motor, copie ${noPacote(pedido.baseDe)} para estilos${String.fromCharCode(92)}<id novo>, troque no estilo.json o "id", o "nome" e o nome das cenas (precisam ser diferentes), e mude lá.`,
         '   As regras ficam no GUIA.md da cópia e o modelo no estilo.json dela: pule os passos 2, 3 e 5 que não servirem.'] : []),
-      `2. Copie as regras do "${pedido.baseDe}" na skill .claude\\skills\\video-animado\\SKILL.md para o estilo novo, já com as mudanças.`,
+      `2. Escreva as regras do estilo novo em .claude\\skills\\video-animado\\estilos\\<id novo>.md, partindo das do "${pedido.baseDe}" (node motor\\guia.mjs --estilo ${pedido.baseDe}), já com as mudanças.`,
       `3. Copie o modelo ${modeloDoEstilo(pedido.baseDe)} para exemplos\\animado-<id novo> (só edicao.json, materiais\\ e o .bat renomeado, CRLF),`,
       '   com "estilo": "<id novo>", gere com node motor\\animado.mjs --pasta exemplos\\animado-<id novo> (use --previa antes) e confira com conferir.mjs e folha.mjs --de final.',
       `4. Copie o vídeo para ${pasta}\\exemplo.mp4, um quadro bonito para interface\\publico\\estilos\\<id novo>.jpg e grave ${pasta}\\estilo.json`,
       '   = { "id": "<id novo>", "nome": "<nome>", "descricao": "<1 frase>" }.',
-      `5. Acrescente o estilo no .claude\\skills\\video-animado\\referencia.md (seção "ESTILOS DE MOTION DESIGN": variação de "${pedido.baseDe}", o que muda e o modelo).`,
+      `5. No mesmo arquivo do estilo novo, ponha "### Detalhes técnicos": variação de "${pedido.baseDe}", o que muda e o modelo.`,
       'A tela do Vídeo animado e a de Estilos de vídeo mostram sozinhas todo estilo novo do ESTILOS — não precisa editar o index.html.',
     ];
   } else if (pedido.doPrompt && !temSaida) {
@@ -92,8 +92,8 @@ export function promptEstilo(id, ajuste, temSaida, info = {}) {
       '   (cenas, fundos, transições, 3D) antes de programar coisa nova.',
       '2. Crie o estilo (id curto, sem acento) do mesmo jeito que os outros foram criados: paleta(s) e entrada no ESTILOS do motor\\visuais.mjs,',
       '   o que faltar de fundo/HUD/cena/transição em motor\\animado.html, motor\\cenas-motion.js ou motor\\tres.js (sem mudar os estilos que já',
-      '   existem), fontes do Google Fonts (OFL) com node motor\\fontes.mjs --baixar se precisar, e as regras de uso na skill',
-      '   .claude\\skills\\video-animado\\SKILL.md. Música padrão do estilo: suave, alegre ou tensao.',
+      '   existem), fontes do Google Fonts (OFL) com node motor\\fontes.mjs --baixar se precisar, e as regras de uso em',
+      '   .claude\\skills\\video-animado\\estilos\\<id novo>.md (só ali, nunca no SKILL.md). Música padrão do estilo: suave, alegre ou tensao.',
       '3. Se a descrição citar uma marca, canal, filme ou personagem real, pegue só o JEITO (cores genéricas, ritmo, tipo de movimento):',
       '   nada de logo, personagem, nome ou música de terceiros. Anote no aviso final.',
       '4. Crie o modelo exemplos\\animado-<id>\\edicao.json (roteiro curto, ~20 s, assunto neutro, sem narração, mostrando o melhor do estilo) e o atalho',
@@ -101,7 +101,7 @@ export function promptEstilo(id, ajuste, temSaida, info = {}) {
       '   (use --previa antes, olhe os quadros e ajuste até ficar com a cara da descrição) e confira com conferir.mjs e folha.mjs --de final.',
       `5. Copie o vídeo para ${pasta}\\exemplo.mp4, um quadro bonito para interface\\publico\\estilos\\<id>.jpg e grave ${pasta}\\estilo.json`,
       '   = { "id": "<id>", "nome": "<nome>", "descricao": "<1 frase>" }.',
-      '6. Acrescente o estilo no .claude\\skills\\video-animado\\referencia.md (seção "ESTILOS DE MOTION DESIGN": criado por descrição, o que tem, o modelo e as fontes novas, se baixou).',
+      '6. No mesmo arquivo de regras do estilo, ponha "### Detalhes técnicos": criado por descrição, o que tem, o modelo e as fontes novas, se baixou.',
       'A tela do Vídeo animado e a de Estilos de vídeo mostram sozinhas todo estilo novo do ESTILOS — não precisa editar o index.html.',
     ];
   } else if (temSaida || pedido.embutido) {
@@ -123,8 +123,8 @@ export function promptEstilo(id, ajuste, temSaida, info = {}) {
       `2. Escreva as anotações em ${pasta}\\analise.md (curto, em tópicos).`,
       '3. Crie o estilo novo (id curto, sem acento) do mesmo jeito que tipografia3d/showreel/app foram criados: paleta(s) e entrada no ESTILOS do',
       '   motor\\visuais.mjs, o que faltar de fundo/HUD/cena/transição em motor\\animado.html, motor\\cenas-motion.js ou motor\\tres.js (sem quebrar os',
-      '   estilos que já existem), fontes do Google Fonts (OFL) com node motor\\fontes.mjs --baixar se precisar, e as regras de uso na skill',
-      '   .claude\\skills\\video-animado\\SKILL.md. Música padrão do estilo: suave, alegre ou tensao.',
+      '   estilos que já existem), fontes do Google Fonts (OFL) com node motor\\fontes.mjs --baixar se precisar, e as regras de uso em',
+      '   .claude\\skills\\video-animado\\estilos\\<id novo>.md (só ali, nunca no SKILL.md). Música padrão do estilo: suave, alegre ou tensao.',
       '4. NÃO COPIE nada protegido dos exemplos: logos, marcas, personagens, fotos, textos, músicas. Só a gramática (ritmo, layout, tipo de movimento).',
       '   Se o exemplo for de terceiros, anote isso no aviso final.',
       `5. Crie o modelo exemplos\\animado-<id>\\edicao.json (roteiro curto, ~20 s, assunto neutro, sem narração, usando o estilo) e o atalho`,
@@ -132,7 +132,7 @@ export function promptEstilo(id, ajuste, temSaida, info = {}) {
       '   (use --previa antes para olhar e ajustar) e confira com conferir.mjs e folha.mjs --de final.',
       `6. Copie o vídeo do exemplo para ${pasta}\\exemplo.mp4 e um quadro bonito dele para interface\\publico\\estilos\\<id>.jpg (miniatura da tela;`,
       '   use folha.mjs --t <seg> ou ffmpeg via node). Grave ' + `${pasta}\\estilo.json` + ' = { "id": "<id>", "nome": "<nome>", "descricao": "<1 frase>" }.',
-      '7. Acrescente o estilo no .claude\\skills\\video-animado\\referencia.md (seção "ESTILOS DE MOTION DESIGN": de onde veio, o que tem, o modelo e as fontes novas, se baixou).',
+      '7. No mesmo arquivo de regras do estilo, ponha "### Detalhes técnicos": de onde veio, o que tem, o modelo e as fontes novas, se baixou.',
       'A tela do Vídeo animado mostra sozinha todo estilo novo do ESTILOS (usa a miniatura interface\\publico\\estilos\\<id>.jpg) — não precisa editar o index.html.',
     ];
   }

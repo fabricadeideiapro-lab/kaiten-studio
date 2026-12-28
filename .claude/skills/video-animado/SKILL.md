@@ -7,12 +7,14 @@ description: Cria um vídeo animado do ZERO no Kaiten Studio (tipo "animado") �
 
 > **Kit Premium:** os estilos (menos o Explicativo/`padrao`), as transições (menos `corte`), as paletas extras, as músicas e as cenas de motion design e 3D
 > citados aqui vêm do Kit Premium (pasta `premium\`). Sem ela, confira o que existe (`node motor\visuais.mjs`, `node motor\premium.mjs`) e use só isso;
-> com ela, leia também `premium\docs\kit.md`.
+> com ela, leia também `premium\docs\kit.md` (curto; as dicas de cada estilo saem no comando abaixo).
 
-> Detalhes técnicos completos (campos, cenas, estilos, sons automáticos): **`referencia.md`** nesta pasta — ler antes de começar.
+> **Antes de escrever as cenas, rode o guia do estilo do pedido:** `node motor\guia.mjs --estilo <id>` (regras do estilo, o que ele já traz, o modelo e os
+> campos das cenas dele) e `--cena a,b,c` para os campos das outras cenas que for usar. Dúvida de volume, tempo, legenda ou como fechar o vídeo:
+> `.claude\docs\motor.md`. **Não leia o código do motor nem os guias dos outros estilos.** O `referencia.md` desta pasta é só para criar cena ou estilo e
+> mexer no motor (uma parte dele: `node motor\guia.mjs --secao "NOME"`).
 
-Motor: `motor\animado.mjs` (campos completos no topo) + `motor\animado.html` (desenho) + `motor\visuais.mjs`
-(paletas e ícones: `node motor\visuais.mjs`). Modelo completo: **`exemplos\animado\edicao.json`** (usa todos os tipos de cena).
+Motor: `motor\animado.mjs` + `motor\animado.html` (desenho) + `motor\visuais.mjs` (paletas e ícones: `node motor\visuais.mjs`). Modelo completo: **`exemplos\animado\edicao.json`** (usa todos os tipos de cena).
 O trabalho do Claude é **transformar o roteiro em cenas** no `edicao.json` — o motor desenha, anima, põe sons e música.
 
 > **Marca** (`pedido.marca`): copie `"marca": "<id>"` para o edicao.json. Logo, vinhetas e (animado/carrossel) cores, fontes e @ saem sozinhos
@@ -50,13 +52,17 @@ volume (`narracao_montada.wav`) e grava `palavras.json` (texto certo do roteiro 
    `node motor\animado.mjs --pasta video-X --tempos` e ajuste `ritmo` (0,8–1,3) ou `dur` de algumas cenas.
 5. `node motor\animado.mjs --pasta video-X --previa` → `trabalho\previa-*.jpg` (1 quadro por cena, segundos).
    **Olhe as folhas**: texto cortado/pequeno demais, cena lotada, cor sem contraste, ícone faltando. `--t 12.5` = um quadro grande.
-6. `node motor\animado.mjs --pasta video-X` → `video_editado.mp4` (~1 min de render por minuto de vídeo; retoma se parar).
+6. **`node motor\finalizar.mjs --pasta video-X`** → gera o `video_editado.mp4` (~1 min de render por minuto de vídeo; retoma se parar), mede, tira as
+   folhas de quadros e cria o atalho `.bat`. **Olhe todas as folhas que ele listar** (Read) com o checklist da skill **conferir-video**.
    **Render incremental**: refazer depois de um ajuste só desenha de novo os pedaços de 5 s cujas cenas mudaram (não apague
    `trabalho\render-animado` entre um ajuste e outro). `--estimar` diz quantos pedaços mudam e o tempo previsto, sem desenhar.
    Mudar a DURAÇÃO de uma cena empurra as seguintes (refaz dali em diante); com `progresso`/HUD com % muda tudo.
    **Imagens e vídeos de apoio** sem material do usuário: `node motor\midia.mjs` (banco de mídia livre, ver `.claude\docs\midia.md`).
-7. Skill **conferir-video** (`conferir.mjs` + `folha.mjs --de final --cada 0.75`).
-8. Atalho `projetos\video-X\Editar video do X.bat` (começa com `cd /d "%~dp0..\.."`) (converter para CRLF).
+   **Linhas `B-ROLL: vídeo|foto | busca em inglês | o que deve aparecer`** (o menu Roteiro escreve; pedido explícito, não é fala): para cada uma,
+   busque no midia.mjs (`--tipo`, `--orientacao` do vídeo), baixe e use em cena `video` / `imagem` com `modo: "cheia"` no tempo da fala de cima.
+   **Olhe antes de usar** (`folha.mjs --de "materiais/x.mp4"` ou Read na foto): não mostra o que a linha pede → outro resultado ou outra busca;
+   não achou nada que combine → cena de texto/gráfico no lugar. Muitas linhas = uma busca por vez; avisou "muitas buscas seguidas" → espere 1 min e repita. Na última mensagem: o que não achou e os créditos do `creditos.txt` para a descrição.
+7. Achou problema: ajuste o `edicao.json` e rode o `finalizar.mjs` de novo (só os pedaços mudados são refeitos).
 
 ## Estilo x roteiro (quem manda em quê) — REGRA PRINCIPAL
 O usuário escolhe na tela um estilo de edição **ou** "Livre" (`pedido.estilo`). Em qualquer caso, **o que o roteiro pede
@@ -120,7 +126,7 @@ que vale para todos os próximos vídeos. Funciona na versão grátis (2D e 3D c
   **original**, com outras cores, sem Steve/Creeper, sem o nome do jogo na tela). Diga isso ao usuário na última mensagem.
 - Não crie cena para o que já existe no motor (texto, lista, cards, número, gráfico, 3D simples de objeto…): cena nova é para o que falta.
 
-## Tipos de cena (resumo — detalhes no topo do animado.mjs)
+## Tipos de cena (resumo — todos os campos: `node motor\guia.mjs --cena <tipo>`)
 | tipo | para quê |
 |---|---|
 | `titulo` | abertura/gancho: `txt`, `selo`, `sub`, `icone` |
@@ -201,50 +207,9 @@ nunca copiar logo, personagem, foto ou música de vídeos de referência. Modelo
 O estilo já traz paleta, fontes, fundo, transição, música e legenda; não ponha `visual` (a não ser que o usuário peça).
 A música do estilo pode ser trocada pelo clima do roteiro (8 músicas: tabela na skill **audio**), se o pedido não escolheu uma.
 
-### `cinetico` — tipografia em movimento (fundo de cinema)
-- **Cada cena = uma frase da fala** (1,5–3 s, 3–8 palavras) com `tipo: "cinetico"`. O texto se monta palavra por palavra
-  no tempo da narração (o motor alinha sozinho pelo `palavras.json`; sem narração usa o ritmo de leitura).
-- **Hierarquia**: palavras de ligação pequenas; **1 palavra-chave por frase GIGANTE e sozinha na linha**
-  (`"txt": "todo mundo faz a|*MESMA*|pergunta"`). `*X*` = vermelho (erro, choque, ênfase), `{X}` = branco (afirmação forte).
-  Bons alvos: negações e viradas ("NUNCA", "ERRADA", "NADA"), o "VOCÊ", nomes, números, a promessa.
-- **Fundos** (campo `fundo`): `escuro` (padrão, bokeh) · `laranja` (energia/pergunta) · `vermelho` (erro/conflito) ·
-  `espaco` (pausa dramática: "mas antes de eu te ensinar…", combine com `"digitar": true`). O motor alterna escuro/laranja sozinho.
-- `"digitar": true` = máquina de escrever com cursor — para frases calmas/confidenciais ("Sabe o que você precisa?").
-- Troca de cena com mosaico de quadradinhos (`pixels`, padrão); `"transicao": "glitch"` nas viradas.
-- Intercale: `numero` (contador) para números, `cards` para "o que tem dentro", `imagem` do usuário ao lado do texto
-  (`"imagem": "materiais/x.png"` numa cena cinetico), e feche com `terminal` `modo: "chat"` + `acima: "Comenta|*PALAVRA*"`
-  + `notificacao` (o CTA "comenta X que eu te mando").
-- Sem legenda (o texto da cena JÁ é a fala). Ritmo: corte a cada 1,5–3 s; nunca mais de ~10 palavras na tela.
-
-### `pixel` — Pixel Pop (retrô/quadrinho)
-- **Cada cena = 1 frase da fala (2–3 s)** com 3 camadas fixas: **título no topo** em 2 linhas curtas (2ª colorida):
-  `"titulo": "VIROU|ESTÚDIO"`, `"LÁ NO|ALTO"`, `"OS|INGREDIENTES"` (2–4 palavras que resumem a frase, não repetem a legenda);
-  **um objeto no meio** que ilustra a frase; **legenda pixel** da narração embaixo (automática com narração).
-- Objetos que funcionam: `terminal` digitando ("você digita a ideia"), `numero` subindo (seguidores, estrelas, %),
-  `lista` com `marcador: "check"` (ingredientes/checklist que vai marcando), `comparacao` com vencedor, `cards` 2x2,
-  `passos`, `imagem` do usuário (`moldura: false` para PNG).
-- **Carimbos** comemoram: `"carimbo": { "txt": "COMPLETO", "cor": "verde" }`; **etiquetas** chamam atenção:
-  `{ "txt": "NOVO!", "tipo": "etiqueta", "cor": "ouro", "x": 0.8, "y": 0.15 }`. Use em 1 de cada 3 cenas, no máximo.
-- Fundo alterna lavanda/azul sozinho (force com `"fundo": "azul"|"claro"`). `selo` global = etiqueta vermelha acima do título.
-- **Apresentador** (se o usuário mandou poses em `materiais\apresentador\`):
-  `"apresentador": { "poses": { "acenando": "materiais/apresentador/acenando.png", ... }, "padrao": "acenando" }` (nome
-  da pose = nome do arquivo) e `"pose"` em cada cena combinando com a frase: acenando no começo/fim, apontando ao mostrar,
-  comemorando nas vitórias, pensando nas perguntas. Sem poses = sem apresentador (não invente personagem).
-- Final: `final` ("SEGUE PRA|MAIS DICAS!") ou `terminal` chat com "COMENTA X".
-
-### `noticia` — Telejornal
-- "AO VIVO" piscando, título de cada cena em **faixa vermelha** no topo (`titulo` curto, 1 linha, tipo manchete),
-  `selo` vira a etiqueta branca acima da faixa, **letreiro** correndo embaixo (`"letreiro": "FRASE 1 • FRASE 2"`; padrão = selo).
-- Bom para novidades, lançamentos, "o que mudou", alertas. Abra com `titulo` (`selo: "URGENTE"`), use `numero`, `lista`,
-  `alerta` (com `"transicao": "flash"`), `comparacao` ANTES × AGORA. Transição padrão: cortina. Música tensao.
-### `caderno` — Anotação à mão
-- Papel pautado, letra de caneta (Permanent Marker + Patrick Hand), `{palavra}` vira **marca-texto amarelo**, cartões e
-  ícones com contorno rabiscado. Bom para aula, resumo, passo a passo de estudo, matemática.
-- Use `passos`, `tabela`, `numero` (resultado), `texto` com a pergunta. Títulos em letra normal (não precisa MAIÚSCULAS).
-  Transição padrão: listras. Música suave. Legenda (com narração) em Permanent Marker preto.
-### `neon` — Synthwave/gamer
-- Céu roxo com estrelas, sol retrô listrado, chão quadriculado andando, textos e cartões brilhando (ciano + rosa).
-  Bom para tecnologia, games, setup, apps, "top 3". Use `cards`, `grafico`, `pergunta` com `certa`. Transição padrão: círculo.
+**As regras de cada estilo ficam em arquivos separados** (`estilos\<id>.md` nesta pasta + `premium\docs\estilos\<id>.md`): `node motor\guia.mjs --estilo <id>`
+junta só o que vale para aquele. Escolhendo o estilo você mesmo (pedido livre ou sem estilo)? `node motor\visuais.mjs` tem uma linha sobre cada um; rode o
+guia só do escolhido. Estilo criado para o usuário = arquivo novo `estilos\<id>.md` (nunca aqui no SKILL.md).
 
 ### Transições (`"transicao"` no edicao.json; em cada cena = a troca que ENTRA nela)
 `corte` · `deslizar` · `subir` · `zoom` · `giro` · `desfoque` · `pixels` (mosaico) · `glitch` · `cortina` · `listras` ·
@@ -256,107 +221,9 @@ A música do estilo pode ser trocada pelo clima do roteiro (8 músicas: tabela n
 aba "Transições" (`pedido.transicao`; `null` = a do estilo) — copie para o `edicao.json`. Dica: use a do pedido em todas as
 trocas e só quebre a regra em 1–2 momentos fortes (`flash` num alerta, `glitch` numa virada).
 
-### Estilos de MOTION DESIGN
-(gramática de clipe com tipografia 3D, promo de perfil com celular 3D, demo de app e showreel; nada de vídeo de referência
-é copiado). Regras comuns aos três: **corte a cada 1,5–3 s**, transição `chicote` (whip pan com
-borrão) na maioria das trocas, **uma ideia por cena**, pouca palavra na tela, sempre algo se mexendo (câmera, objeto ou fundo).
-Marcação nova de texto (vale em todos os estilos): `~palavra~` = **itálico serifado** (Instrument Serif) — o contraste
-"grotesca pesada + itálico fino" é a assinatura desses vídeos ("MOVE. ~criativo~", "~Forma.~").
-Cenas novas (valem em qualquer estilo; campos completos no topo do `motor\animado.mjs`):
-| tipo | o que é |
-|---|---|
-| `texto3d` | palavras **extrudadas em 3D** entrando no tempo da fala (igual ao `cinetico`, alinha com o palavras.json); `camera`: voo (padrão) · orbita · frente; `*X*` = cor de destaque e maior, linha só com destaques = gigante |
-| `aneis` | **túnel de anéis**: cada frase (`txt` separado por `\|`) vira um anel com o texto em volta e a câmera desce de anel em anel (3–5 frases curtas) |
-| `recorte` | **letras de revista recortadas** (cada letra numa caixa, fonte e cor diferentes, tortas): `txt` de 1–3 palavras curtas — para emoção/choque ("SOU\|VULNERÁVEL") |
-| `formas` | **chuva de formas 3D** (esferas, rosquinhas listradas, cones, cubos, estrelas) quicando num chão quadriculado; `titulo` opcional — ótimo como penúltima cena/"explosão" |
-| `particulas` | nuvem de pontos que **forma um texto ou a LOGO** (`txt` ou `imagem: "materiais/logo.png"`, JPG com fundo liso também serve); `explodir: true` = se desfaz no fim |
-| `bolhas` | bolhas/pílulas **perolizadas iridescentes** passando na frente de uma palavra gigante (`txt` de 1 palavra: "PROFUNDO", "LEVEZA") |
-| `campo` | **campo de pontos/quadrados coloridos** girando em onda + frase (`txt`, `sub` em mono, `forma`: quadrados · pontos · pilulas) |
-| `painel` | **cards de dashboard** animando: `itens` com `tipo` contador · linha (número + gráfico que se desenha) · anel (%) · barras · chave (interruptor liga) · frase (itálico + keyframes); `rotulo`, `de`, `valor`, `prefixo`, `sufixo` |
-| `roleta` | **palavras girando** como caça-níquel até parar numa **caixa de seleção** de editor: `itens` (5–7 verbos), `escolhida`, `antes`, `depois` ("~a ideia.~") |
-| `busca` | **barra de busca de vidro**: o cursor clica, o `txt` é digitado, clica na lupa; `barra` (texto de exemplo), `icone`, `imagem` (fundo), `resultado` (pílula) |
-| `mural` | **mural de imagens** (`imagens` de materiais, 4–8) rolando em colunas; uma cresce, aparece "Salvar" e o cursor clica → "Salvo" (`destaque`, `rotulo`, `rotuloFeito`) |
-| `3d` celular | agora aceita `posts: [imagens]` (saem da tela e flutuam em volta) e `mergulho: true` (a câmera entra na tela no fim) |
-
-#### `tipografia3d` — Tipografia 3D (estilo clipe / lyric video) — modelo: `exemplos\animado-tipografia3d`
-- Uma cor só (rosa por padrão; troque com `cores`) **alternando claro/escuro a cada cena** (`fundo: claro|escuro` força),
-  papel milimetrado + chão em perspectiva, HUD de planta técnica (mira, estacas, régua, "+6.2 M"). Sem legenda (o texto É a fala).
-- Sequência que funciona: `texto3d` (gancho, 2–4 palavras, 1 gigante) → `aneis` (3–4 frases) → `recorte` (a palavra de
-  emoção) → `texto3d` com `camera: "orbita"` → `formas` (explosão de formas) → `final`. Com narração, `texto3d` por frase.
-#### `showreel` — Showreel / motion design de portfólio — modelo: `exemplos\animado-showreel`
-- **Cor chapada diferente a cada cena** (o motor alterna preto → laranja → preto → lima → roxo → creme → listras → meio-tom;
-  force com `fundo`: preto · laranja · lima · roxo · creme · listras · meio-tom · pontos). Moldura técnica (cantos, timecode,
-  "1080 x 1920 · 30 FPS", progresso) em todas as cenas. Fonte grotesca pesada (Inter Black) + `~itálico~`.
-- Use: `texto` curto e enorme (`tamanho` 130–170: "*2* COISAS|QUE ~movem~"), `campo`, `particulas` (nome/marca), `bolhas`,
-  `painel` (resultados), `texto` sozinho em `listras`/`meio-tom` ("*RITMO*"), `roleta`, `final`. Bom para portfólio,
-  lançamento, resultados de cliente, "o que eu faço".
-#### `app` — Promo de app / perfil / site — modelo: `exemplos\animado-app`
-- Azul escuro com brilho. **Precisa dos materiais do usuário**: prints da tela/perfil/posts e a logo (peça na falta deles e
-  use a tela desenhada `tela: "TEXTO"` do celular). Olhe cada print para escolher qual vai na tela do celular.
-- Sequência: `3d` celular com `imagem` (print principal) + `posts` + `mergulho` (gancho) → `busca` (o que a pessoa procura)
-  → `mural` (os resultados/posts) → `roleta` ("Explore… Crie… *Salve* ~a sua ideia.~") → `particulas` com a logo → `final`
-  (CTA: "BAIXE|*AGORA*", "SEGUE|*O PERFIL*"). Avise se o print tiver dado pessoal (e-mail, telefone).
-
-### Formatos em alta (estilos de JOGO e CURIOSIDADE: o vídeo é a própria brincadeira, pouca narração)
-#### `quiz` — Quiz relâmpago — modelo: `exemplos\animado-quiz`
-- Gancho na 1ª cena (`titulo` curto: "ADIVINHE O|*PAÍS*", "SÓ 1% ACERTA") → 3 a 5 `adivinha` → `final` pedindo o placar nos
-  comentários ("QUANTAS VOCÊ|*ACERTOU?*"). Cada pergunta troca de cor sozinha; `numero` "PERGUNTA 1/5" sempre.
-- Imagem = emoji grande, ícone ou foto/PNG do usuário. Pergunta em até 2 linhas, *palavra-chave* amarela (o ponto de interrogação
-  fica DENTRO do `*...*`, senão sai separado). `contagem` 3–5 s (padrão 5; vídeo curto = 4). `opcoes` + `certa`: no máximo 3.
-  Confira cada resposta (fato).
-- Sons já vêm sozinhos (tique, bipe nos 3 últimos, ding na resposta). Transição zoom; música alegre.
-#### `prefere` — Qual você prefere? — modelo: `exemplos\animado-prefere`
-- Só cenas `escolha` (3 a 6 rodadas) + `final` ("E VOCÊ?|*COMENTA AÍ!*"). Sem título: o gancho é a 1ª rodada (ponha a mais
-  polêmica primeiro). `txt` curto (1 palavra, até ~10 letras), `imagem` = emoji/ícone/foto. `tempo` 3–4 s.
-- `pct` (porcentagem) só se o usuário der números reais (enquete dele); não invente estatística. Transição `cubo` entre rodadas.
-#### `jornada` — Jornada por dentro — modelo: `exemplos\animado-jornada`
-- Para "o que acontece quando…", processos e percursos: `titulo` com a pergunta → 1 cena `percurso` com 3 a 6 `paradas` → `final`.
-- `mapa: "corpo"` = tubo digestivo (`ponto` úteis: 0 boca, 2 esôfago, 5 estômago, 12 intestino delgado, 19 intestino grosso);
-  outros assuntos: `trilha`, `espiral`, `reto` ou `pontos` próprios ([[x,y]...] de 0 a 1 na folha). Cada parada com `sub` curto
-  (1 frase, até ~45 letras) = o fato daquela etapa. ~2,4 s por parada. Confira os fatos.
-
-### Estilos de PERSONAGEM e CENÁRIO (o vídeo inteiro usa a cena própria do estilo)
-Campos completos de cada cena no topo do `motor\animado.mjs` (blocos VENDAS, MARKETING, CONVERSA 3D, AVATAR 3D, EXPLICADOR, `historia`).
-Abra o modelo do estilo e copie o jeito de montar; o roteiro manda no conteúdo. Uma cena = uma frase/ideia (3–5 s).
-#### `historia` — Historinha (bonequinho de palito) — modelo: `exemplos\animado-historia`
-- Para casos, mistérios e curiosidades contados como história. Só cenas `historia` + `enquete` no fim ("SORTE OU|SABEDORIA?").
-- 1ª cena com `titulo` amarelo curto (2 linhas); depois `rotulo` de tempo/lugar ("À NOITE", "10 ANOS ATRÁS"). `cenario` muda quando
-  a história muda de lugar (mar, fundo-mar, praia, por-do-sol, noite, campo, cidade, deserto, sala, escuro). Personagem anda com `x` → `ate`.
-- `falas` = frases curtas em MAIÚSCULAS (2 por cena), só sem narração; com narração a legenda do estilo faz esse papel. Transição `escurecer`.
-#### `vendas` — Anúncio 3D (ilha de brinquedo nas nuvens) — modelo: `exemplos\animado-vendas`
-- Para propaganda de produto/serviço/negócio. Só cenas `ilha` (4–6). Cada cena: 2–5 `objetos` (boneco + o objeto do assunto),
-  1–2 `rotulos` apontando para objetos ("+ vendas" verde, "− contas" vermelho), `falas` curtas com `*palavra*`.
-- Varie a `camera` a cada cena (geral → aproximar → orbita → cima/lado) e use `foco` no objeto que importa. Dinheiro entrando =
-  `chuva: true` (moedas) ou `abrir` (cofre abre). Última cena com `acima` + `titulo` = a chamada ("Comece hoje:" / "link na bio").
-- Objetos: boneco, loja, cofre, cartao, calendario, casa, moedas, caixas, planta, celular, notebook, grafico, sacola (o motor avisa se não existir).
-#### `marketing` — Marketing 3D — modelo: `exemplos\animado-marketing`
-- O `vendas` com mais recursos, para contar "o problema → a solução" de um negócio: boneco com `pose`/`poses` (pensar, cocar,
-  ombros, apontar, comemorar…) e andando (`ate`), dinheiro correndo por `cano`/`fluxo`, sumindo no `ralo`, contas caindo
-  (`chuva: "papeis"`), `estrada` com carrinho, `mesa`, `boleto`, `etiqueta`, `grade` (calendário de casinhas), `confete` no fim.
-- Estrutura: problema (2–3 cenas, rótulos vermelhos) → virada com `transicao: "rebobinar"` ("agora, do jeito certo") → solução
-  (rótulos verdes) → final com `confete`. Câmeras `perto`/`subir`/`descer`/`frente`. Com narração a fala vai na caixa translúcida
-  palavra por palavra; `"destaques": ["palavra"]` no edicao.json pinta as palavras-chave.
-#### `conversa3d` — Conversa 3D (dois personagens no píer) — modelo: `exemplos\animado-conversa3d`
-- Para dicas em forma de diálogo, pergunta e resposta, historinha de conselho. Só cenas `conversa`; A = quem ensina (boneco de
-  gorro), B = quem pergunta (bichinho amarelo). `falas` = ["a: …", "b: …"], 1–2 falas por cena, frases de conversa de verdade.
-- Troque o `plano` a cada cena: geral (abre) → a → b → mesa/ombro → … → `longe` com `movimento: "afastar"` (fecha). Fala longa = close
-  em quem fala. Sem narração as falas aparecem palavra por palavra com a cor de quem fala; com narração use `quem` em cada cena.
-  `"ritmo": 0.78` no edicao.json deixa a conversa mais natural. Transição `corte`.
-#### `avatar` — História com avatares (bonecos de blocos 3D) — modelo: `exemplos\animado-avatar`
-- Para "storytime" em 1ª pessoa ("eu era…", "até que um dia…"). Só cenas `avatar`, **um plano por frase** (1,5–3 s), a câmera
-  sempre se aproximando. O herói (`visual: "heroi"`) aparece em quase todas; outros: amiga, amigo, rival, professor, aluno.
-- A emoção conduz: `expressao`/`expressoes` (triste → susto → feliz…), `pose`, `reacao` ("!", "?", coração), `coracoes`, `figurantes`
-  em sala/pátio. Use os pontos fixos de cada cenário (carteira, cadeira do computador, mesa do pátio) — estão no animado.mjs.
-- Viradas da história com `transicao: "flash"`; `placa` para saltos no tempo ("1 ANO DEPOIS"). Sem narração: UMA palavra por vez
-  no meio da tela, `*palavra*` em vermelho. Última cena = pergunta para comentar.
-#### `explicador` — Explicador "de YouTuber" — modelo: `exemplos\animado-explicador`
-- Para dicas, tutoriais falados, "o jeito certo de…". Só cenas `explica`; sem legenda (o texto da cena É a fala: com narração, escreva
-  no `txt` as mesmas palavras ditas, que elas entram no tempo da voz).
-- Misture os 4 pesos na mesma frase: normal = fina · `*x*` = negrito com sombra 3D · `{X}` = maior (linha só com `{X}` = GIGANTE) ·
-  `~x~` = itálico coral. Cada cena com UM apoio: `celular` (com `numero` que conta), `janela` de site (com `marcar`), `itens` (até 4
-  fichas), `contador`, `copias`, `imagem`. `nota` = letrinha mono embaixo ("exemplo · conta fictícia").
-- Divida em capítulos: `"capitulos": ["ANTES", "NA HORA", "DEPOIS"]` no edicao.json + `capitulo` (nº) nas cenas. Transição `desfoque`,
-  com `chicote` só nas viradas. Fecha com `carimbo` ("SALVA ESSE").
+### Cenas de motion design e 3D (Kit Premium; servem em qualquer estilo, para um momento forte)
+`texto3d` · `aneis` · `formas` · `particulas` · `bolhas` · `campo` · `recorte` · `painel` · `roleta` · `busca` · `mural` · `caixa` · `anuncio` · `balao` · `historia` ·
+`enquete` · `adivinha` · `escolha` · `percurso` · `explica` · `ilha` · `conversa` · `avatar`. Para que serve e campos: `node motor\guia.mjs --cena <tipo>`.
 
 ### `padrao` — Explicativo
 O que está descrito acima (cards, listas, gráficos); usa `visual` (paleta) do pedido.
@@ -368,6 +235,6 @@ se referem). Nunca invente fonte ou dado preciso.
 
 ## Proibido
 Gerar voz por conta própria (a voz é gravada pelo usuário ou feita por ele no menu Gerar voz; só gerar se ele pedir), imagens/vídeos gerados por IA, baixar imagens da internet por fora do
-banco de mídia livre (só `node motor\midia.mjs`: Pexels, Pixabay, Openverse, Wikimedia — com o crédito no `materiais\creditos.txt`
+banco de mídia livre (só `node motor\midia.mjs`: Pexels, Pixabay, Openverse, Wikimedia, NASA, Internet Archive — com o crédito no `materiais\creditos.txt`
 e avisando o usuário na última mensagem do que entrou e de que licença CC BY pede o crédito na descrição).
 Imagem enviada pelo usuário com marca/logo de terceiros → avisar sobre direitos.

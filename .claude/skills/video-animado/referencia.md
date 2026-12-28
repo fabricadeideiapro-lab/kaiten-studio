@@ -91,16 +91,9 @@ edição: nunca copiar logo, personagem, foto ou música de vídeos de referênc
     o estilo + modelo + exemplo + miniatura. Marca/filme/personagem citado = só o jeito, nada protegido.
   - Prompt em `interface\biblioteca.mjs` (`promptEstilo`); modelo de cada estilo = `modeloDoEstilo` (`padrao` = `exemplos\animado`).
 - `padrao` — Explicativo.
-- `cinetico` — tipografia em movimento: cena `cinetico` por frase, palavras entram no tempo da fala (alinha com o
-  `palavras.json`), `*palavra-chave*` gigante (Anton) com glitch, texto pequeno em Poppins Medium, fundo de cinema
-  (escuro/laranja/vermelho/espaço, bokeh, grão), transição de mosaico de quadradinhos, CTA em caixa de chat. Sem legenda.
-  Modelo: `exemplos\animado-cinetico`.
-- `pixel` — Pixel Pop: título fixo 2 linhas (Press Start 2P), cartões "brutalistas" (contorno grosso, sombra dura),
-  fundo lavanda/azul alternando, legenda Pixelify Sans, carimbos/etiquetas, `terminal` digitando e **apresentador**
-  (poses PNG do usuário em `materiais\apresentador\`, `"pose"` por cena). Modelo: `exemplos\animado-pixel`.
-- `noticia` — telejornal: AO VIVO, título em faixa vermelha, letreiro correndo (campo `letreiro`); Oswald. Modelo: `exemplos\animado-noticia`.
-- `caderno` — papel pautado, Permanent Marker + Patrick Hand, marca-texto, contornos rabiscados. Modelo: `exemplos\animado-caderno`.
-- `neon` — synthwave: sol retrô, chão quadriculado, brilho ciano/rosa; Russo One. Modelo: `exemplos\animado-neon`.
+- **Os outros: um arquivo por estilo** em `estilos\<id>.md` (regras de montagem + "Detalhes técnicos") e, os do Kit Premium, também em
+  `premium\docs\estilos\<id>.md`. `node motor\guia.mjs --estilo <id>` junta os dois, os campos das cenas e o modelo. Regra que vale para vários estilos =
+  arquivo com `_` no começo, citado na linha `> Junto com este:` de cada um. Estilo novo = arquivo novo nessa pasta.
 - Os estilos de motion design (`tipografia3d`, `showreel`, `app`) estão na seção "ESTILOS DE MOTION DESIGN".
 - Cenas que valem em todos os estilos: `cinetico`, `terminal` (janela digitando / `modo: "chat"` + `notificacao`) e,
   em qualquer cena, `carimbo` (carimbo/etiqueta) e `fundo`.
@@ -141,45 +134,12 @@ edição: nunca copiar logo, personagem, foto ou música de vídeos de referênc
   `node motor\fontes.mjs --baixar "Nome" --peso 400 --italico` baixa itálico.
 - Sons automáticos das cenas usam os MESMOS tempos das animações (ex.: a queda das formas: `QUEDA` no tres.js ×
   conta no animado.mjs; busca: clique 0,9 s, digita a partir de 1,2 s) — se mudar o tempo de um lado, mudar do outro.
-- Estilo novo criado pelo menu **Importar biblioteca** entra aqui (o que tem, o modelo e as fontes novas, se baixou).
-- **`historia`** (Historinha; veio do "Clonar estilo" de um Short de história narrada, de terceiros — só a gramática): cenário vetorial
-  chapado por cena (fundo `historia` no `cenas-motion.js`, campo `cenario`: mar|fundo-mar|praia|por-do-sol|noite|campo|cidade|deserto|
-  sala|escuro; sem `cenario` repete o da cena anterior), **bonequinho de palito** desenhado por código (10 poses) + objetos simples,
-  título amarelo com contorno grosso no topo, `rotulo` branco ("10 ANOS ATRÁS"), frases curtas embaixo (`falas`, só sem narração; com
-  narração a legenda do estilo = Anton, tema simples, y 1420), cenas longas (5–12 s) e enquete "1 ou 2" no final. Cenas novas
-  `historia` e `enquete` (campos no topo do `animado.mjs`). Transição nova **`escurecer`** (tela escurece e clareia; padrão do estilo).
-  Paleta `historia`, fontes Anton + Oswald (já estavam na biblioteca), música `misterio`. Modelo: `exemplos\animado-historia`.
-- **`quiz`, `prefere`, `jornada`** (formatos em alta; o Claude buscou Shorts populares no YouTube e aprendeu só a gramática, de terceiros):
-  cenas novas no `cenas-motion.js` — `adivinha` (pergunta + imagem + anel de contagem laranja + resposta em faixa amarela; fundo `quiz`
-  com cor viva por cena), `escolha` (metades azul/rosa com raios girando, palavra "bolha", cartões, selo OU, relógio com barra; a cena
-  desenha o próprio fundo para a transição `cubo` girar a tela inteira) e `percurso` (folha plástica sobre papel colorido, tubo
-  desenhado, bolinha brilhante parando em cada etapa; mapas corpo/trilha/espiral/reto). Transição nova **`cubo`** (animado.html,
-  `desenharCena`). Os tempos das animações e dos sons estão nos dois lados (`tempoQuiz`/`tempoPF`/`paradasJ` ↔ sons do `animado.mjs`).
-  Paletas `quiz`, `prefere`, `jornada`; fontes Lilita One, Titan One + Fredoka, Baloo 2 + Nunito (já estavam na biblioteca).
-  Modelos: `exemplos\animado-quiz`, `exemplos\animado-prefere`, `exemplos\animado-jornada`.
-- Critério de quando usar cada cena/estilo: skill **video-animado** ("Estilos de MOTION DESIGN").
+- Estilo novo criado pelo menu **Importar biblioteca** ganha o próprio `estilos\<id>.md` (o que tem, o modelo e as fontes novas, se baixou).
+- Critério de quando usar cada cena/estilo: `estilos\_motion.md`.
 
 ## ESTILOS DE PERSONAGEM E CENÁRIO (3D de brinquedo + explicador)
-Campos completos: blocos VENDAS, MARKETING, CONVERSA 3D, AVATAR 3D e EXPLICADOR no topo do `motor\animado.mjs`. Como montar: skill
-**video-animado** ("Estilos de PERSONAGEM e CENÁRIO"). As cenas 3D (`ilha`, `conversa`, `avatar`) estão no `motor\tres.js`; os textos
-por cima no `motor\cenas-motion.js`.
-- **`vendas`** (Anúncio 3D): cena `ilha` = ilha flutuando nas nuvens com objetos de brinquedo, `rotulos` com linha apontando para o
-  objeto, título amarelo no canto. Paleta `ceu-azul`, Raleway 800 + Poppins 500, transição **`nuvem`**, música `alegre`, legenda
-  karaokê (Raleway, sem maiúsculas, y 1400). Modelo: `exemplos\animado-vendas`.
-- **`marketing`** (Marketing 3D): a mesma cena `ilha` com objetos e câmeras a mais (ralo, cano, estrada, mesa, monitor, boleto,
-  etiqueta, banco, funil, grade; boneco com poses e andando; `fluxo` de moedas; `confete`). O estilo liga sozinho `zoom` 1.22,
-  `desfoque` 7, `nuvensFofas` e `nuvensFrente` (`ESTILOS.marketing.ilha`); com narração a fala vai na caixa translúcida (`falaCaixa`).
-  Transições **`voo`** (padrão) e **`rebobinar`**. Paleta `marketing`. Modelo: `exemplos\animado-marketing`.
-- **`conversa3d`** (Conversa 3D): cena `conversa` = píer no lago ao pôr do sol, personagem A (gorro, vara de pesca, cor `acento2`) e
-  B (bichinho redondo, cor `acento`), câmera trocando de plano, fade para preto no fim. Paleta `lago`, Inter, transição `corte`,
-  música `suave`, legenda simples (y 1330). Modelo: `exemplos\animado-conversa3d`.
-- **`avatar`** (História com avatares): cena `avatar` = bonecos de blocos 3D em 4 cenários (sala, quarto, pátio, corredor), 6 visuais
-  prontos ou montados por partes, 14 poses e 9 expressões, figurantes e reações. Uma palavra por vez no meio (legenda `porVez: 1`,
-  Nunito 900, y 960). Paleta `avatar`, transição `corte` (+ `flash` nas viradas), música `alegre`. Modelo: `exemplos\animado-avatar`.
-- **`explicador`** (Explicador): cena `explica` = fundo azul de planta com grade, frase palavra por palavra no tempo da fala com 4
-  pesos de letra, janela de site / celular / fichas / contador / cópias, cursor clicando, carimbo, capítulos no topo. Sem legenda
-  (`legenda: false`). Paletas `explicador` e `explicador-claro` (`paletaAlt`), Inter 900 + Inter 300, transição `desfoque`, música
-  `suave`. Modelo: `exemplos\animado-explicador`.
+Campos completos: `node motor\guia.mjs --cena ilha,conversa,avatar,explica` (saem do topo do `motor\animado.mjs`). As cenas 3D (`ilha`, `conversa`, `avatar`) estão no `motor\tres.js`; os textos
+por cima no `motor\cenas-motion.js`. O de cada estilo: `estilos\<id>.md`; o que é comum: `estilos\_personagens.md`.
 
 ## ELEMENTOS 3D
 three.js r170 dentro do VÍDEO ANIMADO. `motor\tres.js` desenha num canvas WebGL transparente e a `animado.html` cola

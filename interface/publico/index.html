@@ -810,6 +810,7 @@
           <button class="chip" data-txt="- Zoom de impacto em ___ s">+ Zoom</button>
           <button class="chip" data-txt="- Final com chamada: &quot;E VOCÊ?&quot; → &quot;COMENTA AÍ!&quot;">+ Chamada no final</button>
           <button class="chip" data-txt="- Sem legenda neste trecho: ___ até ___">+ Trecho sem legenda</button>
+          <button class="chip" data-txt="- Mostrar a imagem ___ (nome do arquivo) quando falar de ___">+ Usar minha imagem</button>
         </div>
 
       </div>
@@ -854,6 +855,17 @@
             <button class="chip" data-v="zoom">Cortar + zoom a cada corte (jump cut)</button>
           </div>
         </div>
+      </div>
+
+      <div class="bloco largo so-mais" id="n-bloco-material">
+        <h2>🖼 Imagens de apoio <span class="opcional">opcional</span></h2>
+        <p class="dica">Fotos, prints, logos e cards que aparecem por cima do vídeo enquanto a fala continua. Cite o nome do arquivo no roteiro para dizer quando entra (senão a IA escolhe).</p>
+        <div class="soltar" id="n-soltar-material">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          <div><b>Arraste as imagens aqui</b> ou clique para escolher</div>
+          <small>PNG (com fundo transparente entra sem moldura), JPG, WEBP, SVG</small>
+        </div>
+        <div class="arquivos" id="n-lista-material"></div>
       </div>
 
       <div class="bloco largo so-mais escondido" id="n-bloco-modelo">
@@ -1256,6 +1268,7 @@
           <button class="chip" data-txt="- Acelerar de ___ até ___ (carregamento/espera)">+ Acelerar</button>
           <button class="chip" data-txt="- Esconder / borrar ___ (dado pessoal, e-mail, senha)">+ Borrar dado</button>
           <button class="chip" data-txt="- Texto que pula em ___: &quot;___&quot;">+ Texto que pula</button>
+          <button class="chip" data-txt="- Mostrar a imagem ___ (nome do arquivo) quando falar de ___">+ Usar minha imagem</button>
         </div>
 
       </div>
@@ -1298,6 +1311,17 @@
         </div>
         <div class="rotulo" style="margin-top:20px">Chamada no final</div>
         <input class="campo" id="t-chamada" value="" maxlength="40" placeholder="Escreva a sua (ex.: SEGUE PRA MAIS DICAS!) · vazio = o {IA} escolhe">
+      </div>
+
+      <div class="bloco largo so-mais" id="t-bloco-material">
+        <h2>🖼 Imagens de apoio <span class="opcional">opcional</span></h2>
+        <p class="dica">Fotos, prints, logos e cards que aparecem por cima do vídeo enquanto a fala continua. Cite o nome do arquivo no roteiro para dizer quando entra (senão a IA escolhe).</p>
+        <div class="soltar" id="t-soltar-material">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          <div><b>Arraste as imagens aqui</b> ou clique para escolher</div>
+          <small>PNG (com fundo transparente entra sem moldura), JPG, WEBP, SVG</small>
+        </div>
+        <div class="arquivos" id="t-lista-material"></div>
       </div>
 
       <div class="bloco largo so-mais" id="t-bloco-webcam">
@@ -2240,9 +2264,9 @@ Assunto: 3 erros que travam a restituição do Imposto de Renda
 
   <section class="tela" id="tela-midia">
     <h1>Banco de <em>mídia</em></h1>
-    <p class="sub">Fotos e vídeos <b>livres de direitos</b> para ilustrar os seus vídeos, direto dos bancos oficiais (Pexels, Pixabay, Openverse e Wikimedia Commons). Baixa para a pasta <b>materiais</b> do vídeo, com o crédito do autor. Nada é gerado por IA.</p>
+    <p class="sub">Fotos e vídeos <b>livres de direitos</b> para ilustrar os seus vídeos, direto dos bancos oficiais (Pexels, Pixabay, Openverse, Wikimedia Commons, NASA e Internet Archive). Baixa para a pasta <b>materiais</b> do vídeo, com o crédito do autor. Nada é gerado por IA.</p>
     <div class="bloco largo"><h2>Buscar</h2><div id="bm-busca-tela"></div></div>
-    <div class="bloco largo"><h2>Bancos</h2><p class="dica" style="margin-left:0">O Pexels e o Pixabay pedem uma chave grátis da sua conta (fica guardada no cofre do Windows, só neste PC). Openverse e Wikimedia Commons funcionam sem chave, só com fotos.</p><div class="bm-chaves" id="bm-chaves"></div></div>
+    <div class="bloco largo"><h2>Bancos</h2><p class="dica" style="margin-left:0">O Pexels e o Pixabay pedem uma chave grátis da sua conta (fica guardada no cofre do Windows, só neste PC). Os outros funcionam sem chave: Openverse (fotos), Wikimedia Commons e NASA (fotos e vídeos) e Internet Archive (vídeos).</p><div class="bm-chaves" id="bm-chaves"></div></div>
   </section>
 
   <section class="tela" id="tela-sons">
@@ -2370,6 +2394,15 @@ Assunto: 3 erros que travam a restituição do Imposto de Renda
           <button class="chip" data-v="narracao">Narração por cima de imagens</button>
           <button class="chip" data-v="animado">Vídeo animado</button>
           <button class="chip" data-v="tutorial">Tutorial (tela)</button>
+        </div>
+        <div class="escondido" id="r-bloco-broll" style="margin-top:20px">
+          <div class="rotulo">Imagens do banco de mídia <span class="opcional">opcional</span></div>
+          <div class="atalhos unico" id="r-broll" style="margin-top:0">
+            <button class="chip sel" data-v="nao">Não usar</button>
+            <button class="chip" data-v="apoio">Em alguns momentos</button>
+            <button class="chip" data-v="documentario">Documentário (quase tudo)</button>
+          </div>
+          <p class="dica" style="margin:8px 0 0">O roteiro sai com linhas <b>B-ROLL:</b> dizendo que vídeo ou foto livre buscar em cada parte (elas não são lidas na narração). Cole o roteiro em <b>Vídeo animado</b>: a IA busca, baixa e anota os créditos.</p>
         </div>
         <div class="linha-2" style="margin-top:20px">
           <div>
@@ -2740,6 +2773,7 @@ Assunto: 3 erros que travam a restituição do Imposto de Renda
       <div class="bloco">
         <h2>Sua versão</h2>
         <div class="at-versao"><b id="at-instalada">—</b><span id="at-status"></span></div>
+        <p class="dica" style="margin-left:0">Baseado no <a href="https://github.com/o-dev-oculto/volktra-editor" target="_blank" rel="noopener">VolktraEditor</a>, de o-dev-oculto, AGPL-3.0. Esta é uma versão modificada em 28/12/2026.</p>
         <div class="at-acoes">
           <button class="botao" id="at-verificar">Procurar atualização</button>
           <button class="botao fantasma" id="at-escolher">Tenho o arquivo .zip</button>
@@ -3338,6 +3372,45 @@ function ligarSoltar(zona, aceita, multiplo, aoReceber) {
   zona.ondragover = e => { e.preventDefault(); zona.classList.add('por-cima'); };
   zona.ondragleave = () => zona.classList.remove('por-cima');
   zona.ondrop = e => { e.preventDefault(); zona.classList.remove('por-cima'); aoReceber([...e.dataTransfer.files].filter(aceita)); };
+}
+
+/* imagens de apoio (Vídeo animado, Editar novo vídeo e Tutorial) → pedido.materiais. zonaVideos: imagem solta na área dos vídeos vem para cá */
+function criarMateriais(zona, alvo, aoMudar, zonaVideos = null) {
+  const itens = [];
+  function receber(arqs) {
+    for (const f of arqs) {
+      if (itens.some(m => m.arquivo.name === f.name)) continue;
+      const item = { arquivo: f, url: URL.createObjectURL(f), meta: null };
+      itens.push(item);
+      const im = new Image();
+      im.onload = () => { item.meta = { w: im.naturalWidth, h: im.naturalHeight }; desenhar(); };
+      im.src = item.url;
+    }
+    desenhar(); aoMudar();
+  }
+  function desenhar() {
+    alvo.innerHTML = '';
+    itens.forEach((it, i) => {
+      const m = it.meta, aviso = m && Math.max(m.w, m.h) < 500 && !/\.svg$/i.test(it.arquivo.name) ? `<div class="aviso">⚠ Imagem pequena (${m.w}×${m.h}) — pode ficar borrada se aparecer grande.</div>` : '';
+      const el = document.createElement('div');
+      el.className = 'arquivo imagem';
+      el.innerHTML = `
+        <div class="miniatura"><img src="${it.url}" alt=""></div>
+        <div class="arq-info">
+          <div class="arq-nome">${esc(it.arquivo.name)}</div>
+          <div class="arq-meta">${m ? `${m.w}×${m.h} · ` : ''}${tamanho(it.arquivo.size)}</div>
+          ${aviso}
+          <div class="barra escondido"><i></i></div>
+        </div>
+        <button class="remover" title="Remover">✕</button>`;
+      $('.remover', el).onclick = () => { URL.revokeObjectURL(it.url); itens.splice(i, 1); desenhar(); aoMudar(); };
+      it.barra = $('.barra', el);
+      alvo.append(el);
+    });
+  }
+  ligarSoltar(zona, ehImagem, true, receber);
+  zonaVideos?.addEventListener('drop', e => { const im = [...e.dataTransfer.files].filter(ehImagem); if (im.length) { receber(im); irAoCampo('#' + zona.id); } });
+  return { itens, limpar() { itens.forEach(m => URL.revokeObjectURL(m.url)); itens.length = 0; desenhar(); } };
 }
 
 /* lista de vídeos anexados (com miniatura, avisos e ordem) */
@@ -4241,6 +4314,7 @@ const N = (() => {
     };
   })();
   const narr = criarNarracao($('#n-soltar-audio'), $('#n-lista-audio'), validar, () => ({ para: 'novo', titulo: $('#n-titulo').value.trim() }));
+  const materiais = criarMateriais($('#n-soltar-material'), $('#n-lista-material'), validar, $('#n-soltar-video'));
   previaPasta($('#n-titulo'), $('#n-pasta'), validar);
   $('#n-roteiro').oninput = validar;
   ligarOpcoes($('#n-formato'), v => {
@@ -4272,12 +4346,12 @@ const N = (() => {
       recorte: rc.valor() || undefined,
       fundoNovo: valorUnico($('#n-fundo')) || valorUnico($('#n-rosto')) ? { tipo: valorUnico($('#n-fundo')) || false, rosto: valorUnico($('#n-rosto')) || false } : undefined,
       webcam: wc.valor(),
-    }, videos.itens, formato === 'video-narracao' ? narr.item : null, [], [], wc.item);
+    }, videos.itens, formato === 'video-narracao' ? narr.item : null, materiais.itens, [], wc.item);
   };
   return {
     receberNarracao(arquivo) { $('#n-formato [data-v="video-narracao"]').click(); narr.receber(arquivo); irAoCampo('#n-bloco-narracao'); },
     limpar() {
-      formato = null; videos.limpar(); narr.limpar();
+      formato = null; videos.limpar(); narr.limpar(); materiais.limpar();
       $('#n-titulo').value = ''; $('#n-roteiro').value = ''; $('#n-titulo').dispatchEvent(new Event('input'));
       $$('#n-formato .opcao, #n-plataformas .chip').forEach(o => o.classList.remove('sel'));
       $('#n-bloco-narracao').classList.add('escondido'); $('#n-num-roteiro').textContent = '5'; $('#n-num-legenda').textContent = '6';
@@ -4297,6 +4371,7 @@ const T = (() => {
   const wc = criarWebcam($('#t-webcam'), { orientacao: () => ori.valor, video: () => videos.itens[0] });
   leg = criarLegenda($('#t-legenda'), { orientacao: () => ori.valor, video: () => videos.itens[0], tutorial: true });
   const narr = criarNarracao($('#t-soltar-audio'), $('#t-lista-audio'), validar, () => ({ para: 'tutorial', titulo: $('#t-titulo').value.trim() }));
+  const materiais = criarMateriais($('#t-soltar-material'), $('#t-lista-material'), validar, $('#t-soltar-video'));
   previaPasta($('#t-titulo'), $('#t-pasta'), validar);
   $('#t-roteiro').oninput = validar;
   ligarOpcoes($('#t-fala'), v => {
@@ -4343,12 +4418,12 @@ const T = (() => {
       musica: valorUnico($('#t-musica')) || null, plataformas: valoresMulti($('#t-plataformas')),
       legenda: fala === 'nenhuma' ? { ativa: false } : leg.valor(),
       webcam: wc.valor(),
-    }, videos.itens, fala === 'narracao' ? narr.item : null, [], [], wc.item);
+    }, videos.itens, fala === 'narracao' ? narr.item : null, materiais.itens, [], wc.item);
   };
   return {
     receberNarracao(arquivo) { $('#t-fala [data-v="narracao"]').click(); narr.receber(arquivo); irAoCampo('#t-fala'); },
     limpar() {
-      fala = null; videos.limpar(); narr.limpar(); wc.limpar();
+      fala = null; videos.limpar(); narr.limpar(); wc.limpar(); materiais.limpar();
       $('#t-titulo').value = ''; $('#t-roteiro').value = ''; $('#t-titulo').dispatchEvent(new Event('input'));
       $('#t-chamada').value = '';
       passos.innerHTML = ''; for (let i = 0; i < 3; i++) addPasso();
@@ -4509,39 +4584,7 @@ const AN = (() => {
     });
   }
 
-  // materiais de apoio (imagens)
-  const materiais = [];
-  ligarSoltar($('#a-soltar-material'), ehImagem, true, arqs => {
-    for (const f of arqs) {
-      if (materiais.some(m => m.arquivo.name === f.name)) continue;
-      const item = { arquivo: f, url: URL.createObjectURL(f), meta: null };
-      materiais.push(item);
-      const im = new Image();
-      im.onload = () => { item.meta = { w: im.naturalWidth, h: im.naturalHeight }; desenharMateriais(); };
-      im.src = item.url;
-    }
-    desenharMateriais(); validar();
-  });
-  function desenharMateriais() {
-    const alvo = $('#a-lista-material'); alvo.innerHTML = '';
-    materiais.forEach((it, i) => {
-      const m = it.meta, aviso = m && Math.max(m.w, m.h) < 500 && !/\.svg$/i.test(it.arquivo.name) ? `<div class="aviso">⚠ Imagem pequena (${m.w}×${m.h}) — pode ficar borrada se aparecer grande.</div>` : '';
-      const el = document.createElement('div');
-      el.className = 'arquivo imagem';
-      el.innerHTML = `
-        <div class="miniatura"><img src="${it.url}" alt=""></div>
-        <div class="arq-info">
-          <div class="arq-nome">${esc(it.arquivo.name)}</div>
-          <div class="arq-meta">${m ? `${m.w}×${m.h} · ` : ''}${tamanho(it.arquivo.size)}</div>
-          ${aviso}
-          <div class="barra escondido"><i></i></div>
-        </div>
-        <button class="remover" title="Remover">✕</button>`;
-      $('.remover', el).onclick = () => { URL.revokeObjectURL(it.url); materiais.splice(i, 1); desenharMateriais(); validar(); };
-      it.barra = $('.barra', el);
-      alvo.append(el);
-    });
-  }
+  const materiais = criarMateriais($('#a-soltar-material'), $('#a-lista-material'), validar);
 
   const pendencias = () => {
     const v = fala === 'personagens' ? vozes.faltando() : null; // já diz qual personagem está sem áudio
@@ -4564,7 +4607,7 @@ const AN = (() => {
       ...(fala === 'personagens' ? { personagens: vozes.valor() } : {}),
       webcam: wc.valor(),
       ...(estilo === 'livre' ? { momentos: momentos.filter((m) => m.texto.trim()) } : {}),
-    }, [], umAudio() ? narr.item : null, materiais, poses, wc.item, fala === 'personagens' ? vozes.itens() : []);
+    }, [], umAudio() ? narr.item : null, materiais.itens, poses, wc.item, fala === 'personagens' ? vozes.itens() : []);
   };
   return {
     atualizarEstilos,
@@ -4596,7 +4639,7 @@ const AN = (() => {
     },
     limpar() {
       transicao = ''; desenharTransicoes(); TR.marcar(''); wc.limpar();
-      narr.limpar(); materiais.forEach(m => URL.revokeObjectURL(m.url)); materiais.length = 0; desenharMateriais();
+      narr.limpar(); materiais.limpar();
       poses.forEach(m => URL.revokeObjectURL(m.url)); poses.length = 0; desenharPoses(); momentos.length = 0; desenharMomentos(); escolherEstilo('padrao');
       $('#a-titulo').value = ''; $('#a-roteiro').value = ''; $('#a-titulo').dispatchEvent(new Event('input'));
       $('#a-chamada').value = '';
@@ -4926,7 +4969,7 @@ const R = (() => {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: pedindo.signal,
         body: JSON.stringify({ ideia, tipo: valorUnico($('#r-tipo')), duracao: valorUnico($('#r-duracao')), tom: valorUnico($('#r-tom')),
           publico: $('#r-publico').value.trim(), chamada: $('#r-chamada').value.trim(), modelo: MODELO, perfil: $('#r-perfil').value || undefined,
-          gancho: $('#r-ganchos .chip.sel')?.dataset.txt || undefined }),
+          gancho: $('#r-ganchos .chip.sel')?.dataset.txt || undefined, broll: comBroll() ? valorUnico($('#r-broll')) : undefined }),
       });
       if (!r.ok || !r.body) throw new Error((await r.json().catch(() => ({}))).erro || 'Não consegui gerar o roteiro.');
       // lê o andamento ao vivo (uma linha JSON por evento)
@@ -4967,8 +5010,12 @@ const R = (() => {
   }
   /* ---------- PERFIS DE ROTEIRO ---------- */
   let perfis = [], editando = null; // editando = { id?, modelos: [{ nome, texto }] }
+  // banco de mídia: só nos tipos em que o programa monta as imagens (narração e animado)
+  const comBroll = () => ['narracao', 'animado'].includes(valorUnico($('#r-tipo')));
+  const verBroll = () => $('#r-bloco-broll').classList.toggle('escondido', !comBroll());
+  $('#r-tipo').addEventListener('click', () => setTimeout(verBroll)); verBroll();
   const PADROES = () => ({ tipo: valorUnico($('#r-tipo')), duracao: valorUnico($('#r-duracao')), tom: valorUnico($('#r-tom')),
-    publico: $('#r-publico').value.trim(), chamada: $('#r-chamada').value.trim() });
+    broll: valorUnico($('#r-broll')), publico: $('#r-publico').value.trim(), chamada: $('#r-chamada').value.trim() });
   const pj = async (url, op = {}) => { const r = await fetch(url, op); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'Não consegui falar com o Kaiten Studio.'); return j; };
   function resumo() {
     const p = perfis.find((x) => x.id === $('#r-perfil').value), el = $('#r-perfil-resumo');
@@ -4989,6 +5036,8 @@ const R = (() => {
     if (d.tipo) escolherUnico($('#r-tipo'), d.tipo);
     if (d.duracao) escolherUnico($('#r-duracao'), d.duracao);
     if (d.tom) escolherUnico($('#r-tom'), d.tom);
+    if (p) escolherUnico($('#r-broll'), d.broll || 'nao');
+    verBroll();
     if (p) { $('#r-publico').value = d.publico || ''; $('#r-chamada').value = d.chamada || ''; }
   }
   $('#r-perfil').onchange = () => {

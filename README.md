@@ -14,7 +14,7 @@ legenda palavra a palavra, textos que pulam, zoom, efeitos sonoros, música, cor
 [![Conheça o Kit Premium](https://img.shields.io/badge/Kit%20Premium-conheça%20o%20kit-0F766E?style=for-the-badge&labelColor=000000)](https://github.com/fabricadeideiapro-lab/kaiten-studio)<br>
 **⭐ 25 estilos, músicas, efeitos e modelos prontos: [kaiten-studio-web-page.pages.dev/kit](https://github.com/fabricadeideiapro-lab/kaiten-studio)**
 
-![Versão](https://img.shields.io/badge/versão-3.0.0-0F766E?style=for-the-badge&labelColor=000000)
+![Versão](https://img.shields.io/badge/versão-3.1.1-0F766E?style=for-the-badge&labelColor=000000)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0F766E?style=for-the-badge&labelColor=000000&logo=windows&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-0F766E?style=for-the-badge&labelColor=000000&logo=nodedotjs&logoColor=white)
 ![Formato](https://img.shields.io/badge/formato-9%3A16%20·%201080×1920-0F766E?style=for-the-badge&labelColor=000000)
@@ -43,6 +43,7 @@ legenda palavra a palavra, textos que pulam, zoom, efeitos sonoros, música, cor
 ## Sumário
 
 - [O que é](#o-que-é)
+- [Novidades da 3.1.1](#novidades-da-311)
 - [Novidades da 3.0.0](#novidades-da-300)
 - [Veja funcionando](#veja-funcionando)
 - [O que ele faz](#o-que-ele-faz)
@@ -78,6 +79,16 @@ por um **motor em Node.js** que roda localmente, usando a **placa de vídeo** qu
 > **Sem IA paga para gerar voz ou vídeo.** Só a thumbnail pode ter imagem criada por IA, se você quiser, pela sua própria conta
 > (Claude, Antigravity ou Codex). A voz é sua ou gerada no seu próprio computador, os efeitos sonoros e as músicas são gerados por código,
 > e a legenda sai de um Whisper que roda offline na sua máquina.
+
+---
+
+## Novidades da 3.1.1
+
+- **🖼️ Imagens de apoio na edição:** em **Editar novo vídeo** e **Vídeo tutorial** (Mais opções) dá para anexar fotos, prints e logos. Elas entram por
+  cima do vídeo no momento certo da fala, com moldura, sem moldura (fundo transparente) ou em tela cheia.
+- **🔎 Mais bancos de mídia:** entraram **NASA** e **Internet Archive**, e o **Wikimedia** agora traz vídeos também, tudo sem precisar de chave.
+- **🎞️ Imagens no roteiro:** o menu **Roteiro** pode pedir fotos e vídeos do banco de mídia, em alguns momentos ou no estilo **documentário**.
+- **⚡ Menos gasto da sua IA:** ela lê só as instruções do estilo escolhido e fecha o vídeo com um comando só.
 
 ---
 
@@ -238,7 +249,7 @@ Os tipos de slide: capa, texto, lista, passos, número, citação, comparação,
 | 🎤 | **Gravar narração** | Teleprompter na tela para gravar a sua voz lendo o roteiro |
 | 🗣️ | **Gerar voz** | Escreva o texto e o programa narra: 12 vozes, uma para cada personagem se quiser, tudo no seu computador (baixa ~400 MB na 1ª vez) |
 | 🔊 | **Aprimorar voz** | Tira ruído, equaliza e deixa a narração no volume certo |
-| 🖼️ | **Banco de mídia** | Fotos e vídeos **livres de direitos** (Pexels, Pixabay, Openverse, Wikimedia) com o crédito anotado sozinho |
+| 🖼️ | **Banco de mídia** | Fotos e vídeos **livres de direitos** (Pexels, Pixabay, Openverse, Wikimedia, NASA, Internet Archive) com o crédito anotado sozinho |
 | ▶️ | **Área YouTube** | Ideias (vídeos em alta), Lives, Painel, Upload, SEO e Engajamento — só pelas APIs oficiais do Google |
 | 🧱 | **Estilos e cenas seus** | A IA cria um estilo a partir de um vídeo que você gosta, ou uma cena nova (2D ou 3D) que o programa ainda não tem; também importa estilo pronto em `.zip` |
 | 🩺 | **Saúde do programa** | Confere a instalação e conserta sozinho; se precisar de ajuda, gera um relatório sem os seus dados pessoais |
@@ -269,7 +280,7 @@ Vídeos em pé dentro de um vídeo deitado entram inteiros no meio, com fundo bo
 <img src=".github/readme/telas/novo.jpg" alt="Tela Editar novo vídeo">
 
 Vários vídeos são juntados na ordem da lista. Opcionais: recortar uma área do vídeo (só a webcam, só o jogo…), **cortar pausas e vícios
-de fala**, webcam por cima e **trocar o fundo da pessoa na câmera**. Depois é só clicar em **✨ Editar agora**.
+de fala**, **imagens de apoio** (fotos, prints e logos que entram por cima do vídeo), webcam por cima e **trocar o fundo da pessoa na câmera**. Depois é só clicar em **✨ Editar agora**.
 </details>
 
 <details>
@@ -430,7 +441,7 @@ Na versão grátis a lista começa vazia: importe os seus áudios livres de dire
 
 <img src=".github/readme/telas/midia.jpg" alt="Tela Banco de mídia">
 
-Pexels e Pixabay (com a chave grátis da sua conta), Openverse e Wikimedia Commons (sem chave). Só licenças que deixam usar em vídeo
+Pexels e Pixabay (com a chave grátis da sua conta), Openverse, Wikimedia Commons, NASA e Internet Archive (sem chave). Só licenças que deixam usar em vídeo
 monetizado; o arquivo vai para `materiais\` do projeto e o crédito para `materiais\creditos.txt`.
 </details>
 
@@ -877,7 +888,7 @@ O `--pasta video-x` procura primeiro em `projetos\`. Os modelos de `edicao.json`
 | Editor-chefe | **Claude Code**, **Codex**, **Antigravity** ou **Gemini CLI** (um adaptador por IA em `interface\ias.mjs`), com *skills* próprias em `.claude\skills\` |
 | Interface | servidor Node puro em `127.0.0.1` + janela em modo aplicativo do Edge/Chrome |
 | YouTube | YouTube Data API v3 + Analytics API (oficiais), SQLite nativo (`node:sqlite`) |
-| Banco de mídia | APIs oficiais do Pexels, Pixabay, Openverse e Wikimedia Commons |
+| Banco de mídia | APIs oficiais do Pexels, Pixabay, Openverse, Wikimedia Commons, NASA e Internet Archive |
 
 As versões das bibliotecas são **fixas** de propósito: o motor é testado nelas.
 
@@ -978,6 +989,8 @@ No PowerShell use `npm.cmd` e `npx.cmd` em vez de `npm` e `npx`.
 
 O Kaiten Studio é software livre sob a **AGPL-3.0** (texto completo em [`LICENSE`](LICENSE)). O Kit Premium é vendido à parte e não faz
 parte deste repositório.
+
+Baseado no [VolktraEditor](https://github.com/o-dev-oculto/volktra-editor), de o-dev-oculto, AGPL-3.0. Esta é uma versão modificada em 28/12/2026.
 
 ---
 

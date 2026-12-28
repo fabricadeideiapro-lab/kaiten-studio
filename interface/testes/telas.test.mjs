@@ -178,3 +178,30 @@ test('avisos: Esc cancela, o botão leva o verbo e quem apaga fica vermelho', as
   await abrir('perguntar("Nome?", "a")'); await pag.fill('.aviso-app .campo', 'novo'); await pag.keyboard.press('Enter');
   assert.equal(await pag.evaluate(() => window._r), 'novo');
 });
+
+test('roteiro com banco de mídia: a opção só aparece em narração e animado, vai no pedido e volta com o perfil', async (t) => {
+  if (!tela) return t.skip('sem Edge/Chrome');
+  const { pag } = tela, visivel = () => pag.isVisible('#r-bloco-broll');
+  await pag.evaluate(() => irPara('roteiro'));
+  assert.equal(await visivel(), false);
+  await pag.click('#r-tipo [data-v="animado"]'); await pag.waitForSelector('#r-bloco-broll:not(.escondido)');
+  await pag.click('#r-broll [data-v="documentario"]');
+  let corpo = null; await pag.route('**/api/roteiro', (r) => { corpo = r.request().postDataJSON(); return r.fulfill({ contentType: 'application/x-ndjson', body: JSON.stringify({ tipo: 'fim', texto: 'TÍTULO: x' }) + '\n' }); });
+  const gerar = async () => { corpo = null; await pag.click('#r-gerar'); await pag.click('#pr-fechar'); return corpo; };
+  await pag.fill('#r-ideia', 'O Titanic'); assert.equal((await gerar()).broll, 'documentario');
+  await pag.click('#r-tipo [data-v="fala"]'); await pag.waitForSelector('#r-bloco-broll', { state: 'hidden' });
+  assert.equal((await gerar()).broll, undefined);
+  await pag.unroute('**/api/roteiro');
+  const { d } = await api(prog, '/api/roteiro/perfis', { nome: 'Doc', canal: 'História', regras: 'Frases curtas', padroes: { tipo: 'animado', broll: 'documentario' } });
+  assert.equal((await api(prog, '/api/roteiro/perfis/' + d.id)).d.padroes.broll, 'documentario');
+});
+
+test('roteiro com banco de mídia: pedido à IA certo e linha B-ROLL nunca é falada', async () => {
+  const { montarPrompt } = await import('../roteiro-claude.mjs'), { dividir } = await import('../../motor/gerar-voz.mjs'), { lerDialogo, nomesNoRoteiro } = await import('../../motor/personagens.mjs');
+  const tem = (tipo, broll) => montarPrompt({ ideia: 'x', tipo, broll }).includes('B-ROLL');
+  assert.deepEqual([tem('animado', 'apoio'), tem('narracao', 'documentario'), tem('fala', 'apoio'), tem('animado', 'nao'), tem('animado')], [true, true, false, false, false]);
+  const r = 'NARRADOR: O navio partiu de manhã cedo.\nB-ROLL: foto | titanic ship 1912 | o navio no porto\nMARIA: Que navio enorme é esse!';
+  assert.deepEqual(nomesNoRoteiro(r).map((p) => p.id), ['narrador', 'maria']);
+  assert.ok(!lerDialogo(r, [{ id: 'maria', nome: 'Maria' }]).some((f) => /titanic/i.test(f.txt)));
+  assert.ok(!dividir(r).some((f) => /titanic/i.test(f.txt)));
+});

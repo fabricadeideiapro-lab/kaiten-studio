@@ -62,7 +62,7 @@ A escolha vale para tudo que o app pede à IA: Editar agora, ajustes, cortes (e 
 | IA | Comando | Agente | Pergunta | Andamento |
 |---|---|---|---|---|
 | Claude Code | `claude -p` | `--permission-mode acceptEdits` + lista fechada de ferramentas (só node) | `--tools ""` | stream-json |
-| Codex | `codex exec --json -` | `--sandbox workspace-write` + rede liberada (render fala com 127.0.0.1) | `--sandbox read-only --ephemeral` | JSONL (`item.*`, `turn.*`) |
+| Codex | `codex exec --json -` | `--sandbox workspace-write` + rede liberada (render fala com 127.0.0.1); no Windows, `features.prefer_mxc=true` | `--sandbox read-only --ephemeral` | JSONL (`item.*`, `turn.*`) |
 | Antigravity | `agy --input-format stream-json --output-format stream-json` | `--settings <regras>`: edita na pasta do programa e roda só `node` | sem regras próprias (modo padrão do agy, numa pasta temporária) | `init` / `step_update` / `result` |
 | Gemini CLI | `gemini -o stream-json -p "Siga o pedido acima."` (pedido pela entrada) | `--approval-mode auto_edit` + `--admin-policy <regras>`: edita na pasta do programa e roda só `node` | `--approval-mode default` | `init` / `message` / `tool_use` / `result` |
 
@@ -74,6 +74,14 @@ A escolha vale para tudo que o app pede à IA: Editar agora, ajustes, cortes (e 
   sem janela é recusado. Gemini: Policy Engine no nível admin (vence as regras do usuário): `node` liberado, outros comandos, internet e MCP negados.
   Versão que não tem a opção (`semLimite`) = **não edita** e a tela manda atualizar. O `node` em si pode tudo, igual ao Claude: o limite é contra
   os outros comandos, não um isolamento do computador. Testes: `interface\testes\limites-ia.test.mjs`.
+- **Claude enxuto** (para gastar menos): no modo agente ele abre só com as ferramentas que a edição usa (`--tools`, `CONJUNTO_CLAUDE`) e sem os conectores
+  da conta do usuário (`--strict-mcp-config`): cada conector põe instruções na conversa, relidas a cada passo. As configurações e o modelo do usuário
+  continuam valendo. `NAO_LER_CLAUDE` = arquivos de medição que ele não pode abrir (`trabalho\visual.json`). Ferramenta nova que a edição precisar = pôr
+  em `CONJUNTO_CLAUDE` e em `FERRAMENTAS_CLAUDE`.
+- **Codex no Windows**: sem sandbox do Windows configurado, o `codex exec` pede aprovação para cada comando e recusa todos (nem o `node` abre).
+  Por isso o modo agente liga o **MXC** (`features.prefer_mxc=true`; sem administrador). Não usar `windows.sandbox="unelevated"`: o node abre, mas não
+  consegue abrir navegador nem ffmpeg (EPERM). Se TODOS os comandos forem recusados, a tela mostra `CODEX_BLOQUEADO` (atualizar o Codex e o Windows).
+  Dá para testar sem conta: `codex sandbox -c windows.sandbox="mxc" -c sandbox_mode="workspace-write" -- node motor\finalizar.mjs --pasta video-X`.
 - Opção que depende da versão do programa só entra se o `--help` dele mostrar (`temOpcao`): opção desconhecida = erro e nada roda.
 - Modo **imagem** (Claude por código, Antigravity e Codex; "Criar com IA" da Thumbnail, `interface\imagem-ia.mjs`): ver `.claude\docs\thumbnail-gravar.md`.
 - Modelos do Codex e do Antigravity vêm do próprio programa (`codex debug models`, `agy models`); sem eles, só "Padrão da conta".
@@ -92,6 +100,5 @@ A escolha vale para tudo que o app pede à IA: Editar agora, ajustes, cortes (e 
   3. "Editar agora" num vídeo curto de teste → confere: lê o CLAUDE.md e as skills, roda o motor (render com navegador e ffmpeg
      dentro do sandbox do Codex), as etapas aparecem na tela, o resultado sai e o resumo final chega;
   4. cancelar no meio (o taskkill mata a IA e o que ela abriu).
-- Pontos a conferir no teste: nomes dos campos do JSON de cada um (`ler()` de cada adaptador), se o Codex no Windows deixa o
-  render rodar com `workspace-write`, e se o Antigravity aceita o pedido só pela entrada.
+- Pontos a conferir no teste: nomes dos campos do JSON de cada um (`ler()` de cada adaptador), e se o Antigravity aceita o pedido só pela entrada.
 - **Refazer o "Editar agora" com o Antigravity e o Gemini de verdade depois que ganharam regras**: os testes usam programas de mentira.

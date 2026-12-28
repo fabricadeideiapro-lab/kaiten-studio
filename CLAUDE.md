@@ -157,6 +157,7 @@ O usuário diz qual formato quer ANTES de pedir a edição. **Se ele não disser
 - **Perfil do canal** (`pedido.perfilCanal`): o vídeo segue o padrão do canal (`.claude\docs\perfis.md`; o pedido à IA traz as regras e o modelo aprovado).
 - Webcam por cima (`pedido.webcam`) e o recorte o `editar.mjs` já lê do pedido. Pessoa na câmera (`pedido.fundoNovo`): o app já gerou
   `trabalho\fundo.mp4` → `"video": "trabalho/fundo.mp4"` e `"recorte": false`. Detalhes: `.claude\skills\editar-video\referencia.md`.
+- Imagens de apoio (`pedido.materiais`) em vídeo editado ou tutorial → `"imagens"` no edicao.json (skill editar-video, "Imagens de apoio").
 - "Chamada no final" vazia no pedido → o Claude escolhe uma que combine com o assunto.
 - `"vozGerada": true` no pedido (narração do menu Gerar voz) → a legenda do post termina com "Narração com voz gerada por IA." (regra da licença da voz)
   e a última mensagem lembra o usuário de marcar isso na plataforma.
@@ -172,8 +173,9 @@ O usuário diz qual formato quer ANTES de pedir a edição. **Se ele não disser
 2. Criar `projetos\video-<nome>\edicao.json` copiando o modelo do formato escolhido (`exemplos\somente-video` = somente vídeo;
    `exemplos\video-narracao` = vídeo + narração) e ajustando `video`, `narracao`, `correcoes` e `carimbos`.
 3. `node motor\transcrever.mjs --pasta video-<nome>` → `palavras.json` (conferir o texto e corrigir no `edicao.json`).
-4. `node motor\editar.mjs --pasta video-<nome>` → `video_editado.mp4` + `legenda.srt`.
-5. Criar o atalho `projetos\video-<nome>\Editar video do <nome>.bat` (começa com `cd /d "%~dp0..\.."`, ver "Organização das pastas").
+4. **`node motor\finalizar.mjs --pasta video-<nome>`** (vale para todos os tipos) → gera o `video_editado.mp4` + `legenda.srt`, mede, tira as folhas de
+   quadros e cria o atalho `Editar video do <nome>.bat`. Depois **olhar todas as folhas** (Read) e resolver os avisos.
+- **Não ler o código do motor para montar um vídeo**: campos, cenas e estilos em `node motor\guia.mjs`; dúvidas comuns em `.claude\docs\motor.md`.
 - O padrão global (fonte, tamanho, cores, posição da legenda, sons) fica no topo do `motor\editar.mjs`;
   só mudar lá se o usuário pedir mudança para TODOS os vídeos. Ajustes de um vídeo só vão no `edicao.json` dele.
 - Bibliotecas: `package.json` na pasta principal, instaladas em `node_modules\`. Os scripts pegam tudo via
@@ -214,7 +216,7 @@ Abrir Kaiten Studio.bat · Instalar Kaiten Studio.bat · Atualizar Kaiten Studio
 - A logo fica em `interface\logo.jpg`; o `instalacao.json` (resultado do instalador) fica em `motor\`.
 - `motor\` — scripts que servem para todos os vídeos (`transcrever.mjs`, `editar.mjs`, `tutorial.mjs`,
   `tutorial.html`, `animado.mjs`, `animado.html`, `visuais.mjs` (paletas, ícones, estilos de edição e transições),
-  `premium.mjs` (carrega o Kit Premium), `amostras-transicoes.mjs`, `previas-estilos.mjs` (prévias em pé/deitada de cada estilo), `folha.mjs`, `fontes.mjs`, `temas.mjs`,
+  `guia.mjs` (campos, cenas e regras de um estilo), `finalizar.mjs` (gera, mede, folhas e `.bat`), `premium.mjs` (carrega o Kit Premium), `amostras-transicoes.mjs`, `previas-estilos.mjs` (prévias em pé/deitada de cada estilo), `folha.mjs`, `fontes.mjs`, `temas.mjs`,
   `voz.mjs`, `gerar-voz.mjs` (texto → narração), `falado.mjs` (número, preço, data e sigla por extenso), `conferir.mjs`, `juntar.mjs`, `ritmo.mjs` (trechos parados), `andamento.mjs` (porcentagem para a tela), `cortes-animado.mjs` (cortes em pé de animado), `personagens.mjs` (história com várias vozes: junta o áudio de cada personagem na ordem do roteiro), `recorte.mjs` (recorta a pessoa de uma foto, para a thumbnail), `enxugar.mjs` (corta pausas/vícios), `fala.mjs` (tira [Música] e laços do Whisper), `aovivo.mjs` (grava live ao vivo), `chat.mjs` (chat da live), `marca.mjs` (Brand Kit), `cortes.mjs` (vídeo longo → curtos),
   `carrossel.mjs` (slides em imagem), `midia.mjs` (banco de mídia livre), `cenas.mjs` (cenas do usuário), `efeitos.mjs` (efeitos sonoros), `musica.mjs` (músicas), `sons.mjs` (biblioteca de sons do
   usuário), `dependencias.mjs`, `instalar.mjs`, `bibliotecas.mjs` (confere/reinstala o node_modules), `consertar.mjs`, `oficina.mjs` (atualizar/voltar/consertar com o programa fechado)) + `motor\modelos\` (modelo local de ruído).
@@ -245,9 +247,10 @@ Abrir Kaiten Studio.bat · Instalar Kaiten Studio.bat · Atualizar Kaiten Studio
 Os detalhes de cada área ficam fora deste arquivo (para ele não pesar em todo pedido). Valem como se estivessem aqui.
 | Área | Arquivo |
 |---|---|
+| **Resumo do motor** (volume, tempos, legenda, dúvidas comuns, onde achar cada campo): ler no lugar do código | `.claude\docs\motor.md` |
 | Editar vídeo: somente vídeo (pausas, fundo/rosto, recorte), webcam por cima, vídeo + narração | `.claude\skills\editar-video\referencia.md` |
 | Vídeo tutorial | `.claude\skills\video-tutorial\referencia.md` |
-| Vídeo animado: cenas, estilos de edição, transições, motion design, elementos 3D, cenas do usuário (`cenas\`) | `.claude\skills\video-animado\referencia.md` |
+| Vídeo animado: cenas, estilos de edição, transições, motion design, elementos 3D, cenas do usuário (`cenas\`) | `node motor\guia.mjs --estilo <id>` (só o estilo do vídeo); para criar cena/estilo: `.claude\skills\video-animado\referencia.md` |
 | Cortes para Shorts (live ao vivo, chat, revisão, layout, rosto, link) | `.claude\skills\cortes\referencia.md` |
 | Carrossel / post | `.claude\skills\carrossel\referencia.md` |
 | Kit Premium (só quando a pasta `premium\` existe): legenda gigante/emoji/colorida/tremer, elementos por cima, filtros de cor, modelos por área, ganchos, músicas e sons novos | `premium\docs\kit.md` |
@@ -257,7 +260,7 @@ Os detalhes de cada área ficam fora deste arquivo (para ele não pesar em todo 
 | Minha marca (Brand Kit) | `.claude\docs\marca.md` |
 | Perfis de canal (o padrão de cada canal para roteiro e vídeo: regras, modelo aprovado, arquivos fixos, "⭐ Guardar no perfil") | `.claude\docs\perfis.md` |
 | Editor de linha do tempo (🎬 Editor) e Editor de cenas do vídeo animado | `.claude\docs\editor-tela.md` |
-| Banco de mídia livre (fotos e vídeos sem direitos: Pexels, Pixabay, Openverse, Wikimedia) | `.claude\docs\midia.md` |
+| Banco de mídia livre (fotos e vídeos sem direitos: Pexels, Pixabay, Openverse, Wikimedia, NASA, Internet Archive) | `.claude\docs\midia.md` |
 | Thumbnail e Gravar narração | `.claude\docs\thumbnail-gravar.md` |
 | Área YouTube | `.claude\docs\youtube.md` |
 | Interface gráfica (servidor, janela, menu, "Editar agora", Importar biblioteca) | `.claude\docs\interface.md` |

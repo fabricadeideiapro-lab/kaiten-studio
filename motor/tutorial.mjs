@@ -35,6 +35,7 @@
 //   destaques   [ { t, ate, x, y, w, h } ]            escurece o resto e contorna a área
 //   borrar      [ { t, ate, x, y, w, h, bloco } ]     pixeliza e-mail/senha/dado pessoal (sem t/ate = o vídeo todo)
 //   carimbos    textos que pulam (iguais ao editar.mjs); carimboY padrão 1180
+//   imagens     [ { arquivo, t, ate, modo, x, y, largura, ... } ] prints, fotos e logos do usuário por cima (iguais ao editar.mjs)
 //   sons        [ { t, som } ] sons avulsos (lista completa no topo do motoreditar.mjs: ding, whoosh, subida, brilho, notificacao...)
 // =====================================================================================
 import fs from 'node:fs';
@@ -237,6 +238,7 @@ const final = {
   musicaVolume: CFG.musicaVolume || { normal: 0.22, narrando: 0.08 },
   carimbos: CFG.carimbos || [],
   carimboY: CFG.carimboY ?? (HORIZONTAL ? 560 : 1180),
+  imagens: CFG.imagens,
   legenda: CFG.legenda === false ? false : { y: HORIZONTAL ? 1000 : 1500, ...(CFG.legenda || {}) }, // { fonte, y, ativa }
   sons,
   zoomInicio: false,

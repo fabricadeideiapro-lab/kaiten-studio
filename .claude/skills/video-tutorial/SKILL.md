@@ -7,7 +7,7 @@ description: Transforma gravações de tela em vídeo tutorial do Kaiten Studio 
 
 > Detalhes técnicos completos (campos, cenas, estilos, sons automáticos): **`referencia.md`** nesta pasta — ler antes de começar.
 
-Modelo de `edicao.json`: `exemplos\tutorial\edicao.json`. Todos os campos: topo do `motor\tutorial.mjs`.
+Modelo de `edicao.json`: `exemplos\tutorial\edicao.json`. Todos os campos: `node motor\guia.mjs --campos tutorial`.
 Os grafismos (câmera, setas, cliques, destaques, borrar, carimbos) seguem a skill **motion-graphics**.
 
 ## Passo a passo
@@ -23,14 +23,15 @@ Os grafismos (câmera, setas, cliques, destaques, borrar, carimbos) seguem a ski
      (skill **escutar-fala**). Os passos devem entrar quando a fala começa a explicar aquele passo.
 5. Preencha `passos`, `camera`, `setas`, `cliques`, `destaques`, `borrar`, `carimbos` (tempos do vídeo final,
    x/y em px da tela).
-6. `node motor\tutorial.mjs --pasta video-X` → `video_editado.mp4` (refaz só o que mudou; retoma se parar).
-7. Conferir (skill **conferir-video**): `folha.mjs --de final --cada 0.75` + `conferir.mjs`.
-8. Atalho `projetos\video-X\Editar video do X.bat` (começa com `cd /d "%~dp0..\.."`) (converter para CRLF).
+6. `node motor\finalizar.mjs --pasta video-X` → `video_editado.mp4` (refaz só o que mudou; retoma se parar), medidas, folhas de quadros e o atalho `.bat`.
+7. Olhe todas as folhas que ele listou (Read) com o checklist da skill **conferir-video**; achou problema, ajuste e rode de novo.
 
 ## Regras
 - **Dados pessoais**: procure nas folhas e-mail, senha, telefone, CPF, nome de usuário, notificações, abas do
   navegador. Cubra com `borrar` e avise o usuário (no modo "Editar agora", cubra e liste no resumo).
 - Gravação de baixa resolução (< 1280 px de largura) → zoom acima de 1,6 borra; avise e use zoom menor.
+- **Imagens de apoio** (`pedido.materiais`): `"imagens": [{ "arquivo", "t", "ate" }]` no edicao.json, por cima da janela (tempos do vídeo final); como
+  escolher momento, modo e lugar: skill editar-video, "Imagens de apoio". Não tampe o clique que está sendo explicado.
 - Cada passo do `pedido.json` vira um item de `passos` (com whoosh automático). Texto do passo curto (até ~25 letras).
 - Termine com a `chamadaFinal` do pedido como carimbo `final: true` dourado.
 - `trabalho\quadros` e `trabalho\render` ocupam ~200 MB por minuto; podem ser apagados depois de pronto.

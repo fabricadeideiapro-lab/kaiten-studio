@@ -43,6 +43,8 @@ mudou de repente (💥 brusca: morte, susto, teleporte · ⚡ clarão: explosão
 é o melhor tipo (aconteceu algo no jogo E o streamer reagiu) — comece o corte ~5–10 s ANTES para mostrar o que levou ao momento.
 Sem 🗣, desconfie: abrir mapa, menu, celular ou loading também mudam a tela. Antes de usar um 🎬 sem reação, olhe o quadro
 (`node motor\folha.mjs --pasta video-X --de <video> --t <segundo>`). Sozinho, um 🎬 sem fala boa não sustenta um corte.
+**Nunca abra o `trabalho\visual.json`** (nem com Read, Grep, `cat` ou `node -e`): é a medição segundo a segundo, enorme, e tudo o que serve para
+escolher (momentos 🎬, notas, 🗣 reação) já sai no `--texto`.
 **Chat da live** (quando existe: `trabalho\chat.json`, baixado pelo app): parágrafos **💬CHAT** e a lista "💬 Chat da live"
 mostram onde o PÚBLICO reagiu acima do normal (risadas "kkkk", "CLIPA", espanto, Super Chat), com mensagens de exemplo.
 É o sinal mais forte de momento bom: o momento fica ~5–15 s ANTES do pico do chat. Leia as mensagens: chat reclamando
@@ -103,14 +105,10 @@ COMPLETO NO CANAL"), `legendaPost` (1–3 frases) e `hashtags` (3–6).
 - **Marca** (`pedido.marca`): copie `"marca": "<id>"` para o edicao.json (logo e vinhetas saem sozinhas) e use as `hashtags` do pedido nos
   `hashtags` de cada corte (junto com as do assunto). A `chamadaFinal` do pedido já vem da marca quando o usuário deixou vazia.
 
-## 6. Gerar e conferir
-`node motor\cortes.mjs --pasta video-X` (ou `--so N` para refazer um). Para cada corte:
-`node motor\conferir.mjs --pasta video-X --de cortes\NN-titulo.mp4` e
-`node motor\folha.mjs --pasta video-X --de cortes\NN-titulo.mp4 --cada 1` (legenda certa? rosto enquadrado? texto cortado?).
-
-## 7. Atalho
-`projetos\video-X\Editar video do X.bat` (começa com `cd /d "%~dp0..\.."`, roda `node motor\cortes.mjs --pasta video-X`
-e abre a pasta `projetos\video-X\cortes`). Converter para CRLF.
+## 6. Gerar e conferir (um comando só)
+`node motor\finalizar.mjs --pasta video-X` (ou `--so N1,N2` para só esses): gera os cortes, mede cada um, tira a folha de cada um (1 quadro por
+segundo) e cria o atalho `.bat` que abre a pasta `cortes`. **Olhe a folha de cada corte** (legenda certa? rosto enquadrado? texto cortado?) e resolva
+os AVISOS; para refazer um, `--so N`.
 
 ## Última mensagem
 Quantos cortes, o título e a duração de cada um, por que escolheu esses trechos (1 linha cada), dúvidas da legenda,

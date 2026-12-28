@@ -25,7 +25,7 @@ O CLAUDE.md tem as regras (padrão aprovado, formatos, pastas); `referencia.md` 
 ## 2. edicao.json
 Copie o modelo do formato (`exemplos\somente-video\edicao.json` = somente vídeo; `exemplos\video-narracao\edicao.json` = vídeo + narração)
 e ajuste. Copie do pedido: `orientacao` (se horizontal), `musica`, e o bloco `legenda` (fonte, tamanho, y se não for
-null, tema, estilo, cores, `ativa: false`, `maiusculas: false`). Campos completos: topo do `motor\editar.mjs`.
+null, tema, estilo, cores, `ativa: false`, `maiusculas: false`). Campos completos: `node motor\guia.mjs --campos editar`.
 Comece com `carimbos: []` e `correcoes: {}` — eles vêm depois da transcrição.
 
 > **Recorte** (`pedido.recorte`): o usuário marcou só uma área do vídeo (webcam, pedaço do jogo, uma pessoa). Copie `"recorte": { x, y, w, h }`
@@ -49,16 +49,24 @@ O `editar.mjs` já usa o vídeo enxuto sozinho.
 ## 4. Textos que pulam, zoom e sons
 Siga a skill **motion-graphics** (onde pôr, quantos, cor, som, zoom).
 
-## 5. Gerar
-`node motor\editar.mjs --pasta video-<nome>` → `video_editado.mp4` + `legenda.srt`.
+## 4b. Imagens de apoio (`pedido.materiais` ou imagens em `materiais\`)
+O usuário mandou fotos, prints, logos ou cards para aparecerem no vídeo. **Olhe cada uma (Read)** e ponha no edicao.json:
+`"imagens": [{ "arquivo": "materiais/print.png", "t": 4.1, "ate": 7 }]` (tempos do vídeo pronto, como os carimbos).
+- **Quando**: no momento que o roteiro pedir; se ele não disser, `t` = a palavra da fala que trata daquilo (0,1 s antes). De 2 a 4 s; print com texto,
+  o tempo de ler. Não repita a mesma imagem sem motivo.
+- **Modo**: sem o campo, sai sozinho: fundo transparente = `solta` (logo, produto recortado), o resto = `cartao` (moldura). `"modo": "cheia"` cobre a
+  tela com zoom lento: bom para foto que ilustra a fala; não use sobre o momento em que a ação do vídeo importa.
+- **Lugar**: o motor centraliza na área livre, acima da legenda. Tampou o rosto ou a ação? Mude `"x"`/`"y"` (centro, em px) ou `"largura"` (% da tela).
+- **Texto que pula na mesma hora** cobre a imagem (o motor avisa): tire um dos dois ou mude o tempo/`y`.
+- Imagem que não combina com nada do vídeo fica de fora, e a última mensagem diz qual e por quê. Dado pessoal no print = avisar.
+
+## 5. Gerar, medir e criar o atalho (um comando só)
+`node motor\finalizar.mjs --pasta video-<nome>` → `video_editado.mp4` + `legenda.srt`, o relatório do `conferir.mjs`, as folhas de quadros e o
+`Editar video do <nome>.bat` (se faltar). Dúvida de volume, tempo ou campo: `.claude\docs\motor.md` e `node motor\guia.mjs --campos editar`
+(não leia o código do motor).
 
 ## 6. Conferir (obrigatório)
-Siga a skill **conferir-video**. Só diga que está pronto depois de olhar as folhas e o relatório do `conferir.mjs`.
-
-## 7. Atalho
-`projetos\video-<nome>\Editar video do <nome>.bat` (o atalho começa com `cd /d "%~dp0..\.."` (ver "Organização das pastas")).
-Depois de escrever, converter para CRLF:
-`node -e "const f=process.argv[1],fs=require('fs');fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/\r?\n/g,'\r\n'))" "video-<nome>\Editar video do <nome>.bat"`
+Olhe **todas** as folhas que ele listou (Read) com o checklist da skill **conferir-video** e resolva os AVISOS. Só depois diga que está pronto.
 
 ## Critério editorial (vídeo curto)
 - **Gancho nos 2 primeiros segundos**: o primeiro texto que pula deve entrar até ~1,5 s e resumir a promessa
