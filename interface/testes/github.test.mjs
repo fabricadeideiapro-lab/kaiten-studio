@@ -13,7 +13,7 @@ test('npm test acha todos os arquivos de teste', () => {
   assert.deepEqual([...new Set(pastas)].sort(), alvos.map((a) => path.posix.dirname(a)).sort());
 });
 test('o workflow roda npm test no Windows a cada mudança, só com leitura e com ações fixadas por commit', () => {
-  const y = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'testes.yml'), 'utf8');
+  const y = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'testes.yml'), 'utf8').replace(/\r\n/g, '\n'); // no Windows o git entrega em CRLF
   assert.match(y, /^on:\n  push:\n  pull_request:\n/m); assert.match(y, /runs-on: windows-latest/); assert.match(y, /run: npm test\b/);
   assert.match(y, /^permissions:\n  contents: read\n\n/m); assert.equal(y.match(/permissions:/g).length, 1); assert.doesNotMatch(y, /secrets\.|: write|pull_request_target|continue-on-error/);
   const usos = [...y.matchAll(/uses: (\S+)/g)].map((m) => m[1]); assert.ok(usos.length);
