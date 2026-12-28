@@ -204,7 +204,7 @@ const BV = (() => {
   function mostrar() {
     clearTimeout(timer); CI.parar(); caixa.classList.remove('escondido');
     if (passo === 1) {
-      moldura('Bem-vindo ao <em>Kaiten Studio</em>', 'A IA é quem monta a edição dos seus vídeos. Escolha uma, instale e entre na sua conta. Uma já basta.',
+      moldura('Bem-vindo ao <em>Kaiten Studio</em>', 'A IA é quem monta a edição dos seus vídeos. Escolha uma, instale e entre na sua conta. Uma já basta. A IA que você escolher recebe, pela internet, o seu pedido, o texto da fala e imagens tiradas do vídeo; o vídeo é montado neste computador.',
         '<div class="ci-grade" id="bv-ias">Procurando as IAs deste computador…</div>', '<button class="ci-link" data-ir="fim">Pular e configurar depois</button><button class="botao" data-ir="2" id="bv-seguir">Continuar sem IA</button>');
       CI.mostrar($('#bv-ias'), (dd) => {
         // a pronta vira a escolhida sozinha, se a atual não estiver

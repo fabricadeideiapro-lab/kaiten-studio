@@ -52,6 +52,8 @@ node_modules/
 !/licencas/fontes/montserrat-900.txt
 !/licencas/fontes/poppins-500.txt
 !/licencas/fontes/instrument-serif-400i.txt
+!/licencas/fontes/jetbrains-mono.txt
+!/licencas/fontes/plus-jakarta-sans.txt
 
 # Kit Premium (vendido à parte: pacote\Kaiten Studio-Kit-Premium-<versão>.zip) — nunca vai para o GitHub
 /premium/

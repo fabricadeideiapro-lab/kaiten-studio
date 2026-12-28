@@ -3,6 +3,8 @@
 > Parte do CLAUDE.md do Kaiten Studio (as regras gerais continuam lá). Ler antes de mexer nesta área.
 
 ## Interface gráfica
+- A tela não busca nada fora ao abrir: as fontes dela ficam em `interface\publico\fontes-tela\` (`fontes.css`, licenças em `licencas\fontes\`). Nunca pôr
+  `<link>`, `<script>` ou `url()` de outro endereço (`testes\privacidade.test.mjs` acusa).
 - Abrir com dois cliques em **`Abrir Kaiten Studio.bat`** ou no atalho **Kaiten Studio** da Área de Trabalho (criado pelo
   instalador, com o ícone `interface\icone.ico`). Servidor Node puro, sem dependências; só escuta em 127.0.0.1.
 - **Abre como programa** (`interface\janela.mjs`): o `.bat` roda `node interface\servidor.mjs --janela` → o servidor sobe

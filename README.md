@@ -67,10 +67,10 @@ legenda palavra a palavra, textos que pulam, zoom, efeitos sonoros, música, cor
 ## O que é
 
 O **Kaiten Studio** é um editor de vídeos **verticais (9:16)** feito para quem produz conteúdo para redes sociais
-e não quer passar horas na linha do tempo. Ele roda **inteiro no seu computador**, abre numa janela própria e usa uma
+e não quer passar horas na linha do tempo. Ele roda **no seu computador**, abre numa janela própria e usa uma
 **IA de programação como "editor-chefe"**: a IA lê o seu pedido, escreve o roteiro de edição, escolhe os momentos-chave e
 confere o vídeo pronto antes de entregar. Você escolhe qual: **[Claude Code](https://claude.com/claude-code)**, **Codex**,
-**Antigravity** ou **Gemini CLI**.
+**Antigravity** ou **Gemini CLI**. Essa IA trabalha pela internet: veja [o que ela recebe](#privacidade-e-segurança).
 
 O trabalho pesado (reconhecer a fala, desenhar as animações, gravar quadro a quadro, mixar o áudio, codificar o MP4) é feito
 por um **motor em Node.js** que roda localmente, usando a **placa de vídeo** quando ela existe.
@@ -570,7 +570,7 @@ trechos da legenda em que ficou com dúvida.
 | Placa de vídeo | não é obrigatória (cai no x264) | NVIDIA (NVENC), Intel (Quick Sync) ou AMD (AMF) |
 | Memória | 8 GB | 16 GB ou mais |
 | Assistente de IA | uma destas: **Claude Code** (conta da Anthropic), **Antigravity** (conta Google, plano grátis com cota semanal), **Codex** (plano do ChatGPT) ou **Gemini CLI** (chave da API do Gemini) | Claude Code |
-| Internet | só na instalação, na IA, no banco de mídia e na área YouTube | — |
+| Internet | na instalação, na IA, na conferência de atualizações, ao baixar vídeo por link, fontes ou vozes, no banco de mídia e na área YouTube | — |
 
 > A IA é usada para o "Editar agora" (montar a edição, escrever cenas e roteiros). Na primeira abertura você escolhe qual quer: o
 > programa instala pelo instalador oficial e abre o login da conta. Codex e Gemini CLI ainda estão em fase de teste. O editor de linha do tempo, o editor
@@ -885,9 +885,19 @@ As versões das bibliotecas são **fixas** de propósito: o motor é testado nel
 
 ## Privacidade e segurança
 
-- **Seus vídeos não saem do seu PC.** Reconhecimento de fala, renderização e áudio são locais.
+- **O que fica no seu computador:** o reconhecimento da fala, a renderização, o áudio e os arquivos de vídeo.
+- **O que vai para a IA que você escolheu** (Anthropic, OpenAI ou Google), pela sua conta: o seu pedido, a **transcrição** da fala e
+  **imagens** tiradas do vídeo, que ela olha para montar e conferir. Na thumbnail com IA, também as fotos que você anexar. O Kaiten Studio não
+  manda o arquivo do vídeo, mas a IA pode abrir os arquivos da pasta do programa quando precisa. O uso desses dados segue as regras da empresa da IA.
+- **O que vai para o GitHub:** ao abrir, o programa pergunta se há versão nova. Vai só a consulta (e, como em todo site, o seu endereço de internet).
+- **Google Fonts:** as fontes da tela vêm com o programa. O Google só é consultado quando você pede para baixar uma fonte nova.
+- **Outros serviços, só quando você usa:** bancos de mídia, YouTube, o site de um vídeo baixado por link, e npm e Hugging Face para baixar as
+  bibliotecas e os modelos de fala e voz.
 - O servidor só escuta em **`127.0.0.1`** e recusa pedidos vindos de outros sites.
-- A IA roda com permissões limitadas (ler/escrever arquivos do projeto e rodar o motor).
+- A IA roda com permissões limitadas: mexe nos arquivos da pasta do programa e roda o motor (`node`). O Codex roda outros
+  comandos também, mas só grava na pasta do programa. Antigravity e Gemini CLI em versão antiga,
+  que não aceita esses limites, não editam até você atualizar. O limite barra outros comandos, mas não isola o computador: um programa em
+  `node` escrito pela IA tem o mesmo acesso que você.
 - Na área YouTube e no banco de mídia, as credenciais e os tokens ficam num **cofre cifrado na sua conta do Windows** (DPAPI), nunca em texto puro.
 - No banco de mídia, só o texto que você busca vai para o banco de imagens.
 - O programa avisa quando aparece **e-mail, senha ou dado pessoal na tela** de uma gravação, e o tutorial pode borrar.
@@ -896,8 +906,10 @@ As versões das bibliotecas são **fixas** de propósito: o motor é testado nel
 
 ## Atualizações
 
+- Só chega ao seu computador o que foi **publicado como versão** no GitHub (com número, como v3.1.0), nunca o que ainda está em teste.
 - **Pelo programa:** menu **Atualizações → Procurar atualização** (ou "Tenho o arquivo .zip") → **Atualizar agora**.
   Um clique: ele baixa, fecha, mostra as etapas e abre sozinho. Não gostou? **Voltar para a versão anterior** fica na mesma tela.
+  Se a versão nova nem abrir, o `Abrir Kaiten Studio.bat` pergunta se você quer voltar.
 - **Pelo pacote:** extraia a versão nova em qualquer pasta, rode o `Atualizar Kaiten Studio.bat` **dessa pasta nova** e
   escolha onde o Kaiten Studio já está instalado.
 

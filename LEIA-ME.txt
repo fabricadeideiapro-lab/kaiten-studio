@@ -18,7 +18,10 @@ ALGO NAO FUNCIONA?
 
 ATUALIZAR (versao nova)
   Seus videos, projetos, sons, fontes e marcas NAO sao mexidos.
-  A versao nova vem sempre do GitHub (github.com/fabricadeideiapro-lab/kaiten-studio).
+  A versao nova vem sempre do GitHub (github.com/fabricadeideiapro-lab/kaiten-studio),
+  so quando e publicada como versao (com numero).
+  Se a versao nova nao abrir, o "Abrir Kaiten Studio.bat" pergunta se voce
+  quer voltar para a anterior.
   - Dois cliques em "Atualizar Kaiten Studio.bat" (na pasta do programa):
     confere no GitHub, mostra o que mudou e atualiza. Se a pasta foi baixada
     com "git clone", ele usa o git; se foi baixada como .zip, baixa o .zip

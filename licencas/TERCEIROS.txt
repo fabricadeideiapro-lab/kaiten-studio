@@ -6,6 +6,9 @@ INCLUIDOS NESTE PACOTE
     Fontes do Google Fonts. A licenca de cada uma esta em licencas\fontes\<arquivo>.txt
     (SIL Open Font License 1.1 ou Apache License 2.0). Podem ser usadas em videos comerciais.
     As fontes nao podem ser vendidas sozinhas.
+  Fontes da tela do programa (pasta interface\publico\fontes-tela\)
+    Instrument Serif, JetBrains Mono e Plus Jakarta Sans (letras latinas, do Google Fonts) - SIL Open Font License 1.1.
+    Licencas em licencas\fontes\: instrument-serif-400i.txt, jetbrains-mono.txt e plus-jakarta-sans.txt.
   Modelo de reducao de ruido (motor\modelos\voz-std.rnnn)
     RNNoise (Xiph.Org / Jean-Marc Valin), modelo de github.com/richardpl/arnndn-models - licenca BSD.
   Detector de rosto (motor\modelos\rosto-rfb640.onnx)
