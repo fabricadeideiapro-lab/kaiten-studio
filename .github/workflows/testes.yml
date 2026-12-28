@@ -1,0 +1,27 @@
+# Roda os testes automáticos no Windows a cada mudança. Só lê o código: não publica nada e não usa segredo nenhum.
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci
+      # o mesmo que o instalador faz: a Arial Black é da Microsoft e não vem no repositório (vários testes gravam vídeo com ela)
+      - name: Copiar as fontes do Windows
+        shell: pwsh
+        run: foreach ($f in 'ariblk.ttf', 'impact.ttf') { if (Test-Path "C:\Windows\Fonts\$f") { Copy-Item "C:\Windows\Fonts\$f" fontes\ } else { Write-Host "::warning::este Windows não tem $f" } }
+      - run: npm test
