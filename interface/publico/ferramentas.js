@@ -2382,7 +2382,7 @@ const AT = (() => {
     const nova = prep || (on?.disponivel ? on : null);
     marcarMenu(!!nova);
     $('#at-status').textContent = nova ? ` · versão ${prep?.rotulo || prep?.para || on.rotulo || on.versao} disponível`
-      : on ? ` · é a mais nova (conferido em ${dia(on.conferidoEm)})` : '';
+      : on ? ` · ${on.publicada === false ? 'nenhuma atualização publicada' : 'é a mais nova'} (conferido em ${dia(on.conferidoEm)})` : '';
     mostra('#at-nova', !!nova);
     if (nova) {
       $('#at-nova-v').textContent = prep?.rotulo || prep?.para || on.rotulo || on.versao;
@@ -2438,7 +2438,7 @@ const AT = (() => {
 
   $('#at-verificar').onclick = async () => {
     const b = $('#at-verificar'); b.disabled = true; msg('Procurando…');
-    try { d = await chamar('/api/atualizacao/verificar', { method: 'POST' }); msg(d.erro || (d.online?.disponivel ? '' : 'Você já tem a versão mais nova.'), d.erro ? 'erro' : 'ok'); desenhar(); }
+    try { d = await chamar('/api/atualizacao/verificar', { method: 'POST' }); msg(d.erro || (d.online?.disponivel ? '' : d.online?.publicada === false ? 'Não há atualização: nenhuma versão foi publicada ainda.' : 'Você já tem a versão mais nova.'), d.erro ? 'erro' : 'ok'); desenhar(); }
     catch (e) { msg(e.message, 'erro'); }
     b.disabled = false;
   };
@@ -2475,7 +2475,7 @@ const AT = (() => {
   };
   $('#at-mesclar-parar').onclick = async () => { try { d = await chamar('/api/atualizacao/mesclar/cancelar', { method: 'POST' }); desenhar(); } catch {} };
 
-  // ao abrir o programa: só o ponto no menu (sem perguntar nada à internet daqui; o servidor confere 1x por dia)
+  // ao abrir o programa: só o ponto no menu (sem perguntar nada à internet daqui; o servidor confere ao abrir)
   const checarSeloMenu = () => fetch('/api/atualizacao').then((r) => r.json()).then((x) => { d = x; marcarMenu(x.preparada || x.online?.disponivel); }).catch(() => {});
   setTimeout(checarSeloMenu, 2_000);
   setTimeout(checarSeloMenu, 7_000);

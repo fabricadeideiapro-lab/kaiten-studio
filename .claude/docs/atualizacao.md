@@ -7,25 +7,26 @@ Código: **`motor\atualizar.mjs`** (só Node puro, sem `node_modules`: funciona 
 módulo `AT` no `ferramentas.js`). Dados em `%APPDATA%\Kaiten Studio\atualizacao\`.
 
 ## De onde vem a versão nova: o GitHub
-- Sempre do ramo `main` de `fabricadeideiapro-lab/kaiten-studio` (`REPO` no atualizar.mjs). "Tem atualização" = o commit do GitHub é mais novo
-  que o instalado (não depende do número da versão; só nunca volta para uma versão MAIS VELHA). As novidades mostradas são os títulos
-  dos commits: **escrever títulos de commit que o cliente entende** (em português, o que mudou para ele).
-- **Pasta com git** (`.git` + git instalado; quem fez `git clone`): `git fetch` (pelo `origin` se ele aponta para o repositório oficial,
-  senão pelo endereço, em `refs/kaiten/atualizacao`) e avança com `merge --ff-only`. Arquivo mudado neste computador que a versão nova
+- Só de **versão publicada**: release de `fabricadeideiapro-lab/kaiten-studio` (`REPO` no atualizar.mjs) com etiqueta `vX.Y.Z`, nunca o topo do
+  `main`. Rascunho, versão de teste (prerelease) e etiqueta fora do padrão não contam; vale o maior número. Nenhuma publicada = "não há
+  atualização". "Tem atualização" = o número publicado é MAIOR que o instalado (nunca volta para uma versão mais velha). O `package.json` da
+  etiqueta tem que ter o mesmo número, senão é recusada. As novidades mostradas são os títulos dos commits: **escrever títulos de commit que o cliente entende** (em português, o que mudou para ele).
+- **Pasta com git** (`.git` + git instalado; quem fez `git clone`): `git fetch` da etiqueta (pelo `origin` se ele aponta para o repositório oficial,
+  senão pelo endereço; fica em `refs/kaiten/atualizacao`) e avança com `merge --ff-only`. Arquivo mudado neste computador que a versão nova
   também muda → o do usuário vai para `projetos\atualizacao-<versão>-<commit>\seu\` (+ `original\` = `git show` do commit antigo) e é
   descartado antes de avançar; mudanças em arquivos que a versão nova não mexe continuam. Arquivo solto com o nome de um arquivo novo →
   guardado do mesmo jeito. Commits feitos no computador → ramo `kaiten-antes-de-atualizar-<data>` + `reset --keep`.
 - **Pasta sem git** (baixada como .zip): baixa `codeload.github.com/<repo>/zip/<commit>` e aplica com o mesmo aplicador do pacote .zip
   (abaixo). O commit instalado fica em `atualizacao\github.json` (por pasta). A base para saber o que o usuário mudou vem das árvores do
   GitHub (`base-github.json`, impressão digital do git de cada arquivo): do commit instalado (exata: arquivo que a versão nova não mexe
-  fica com a mudança do usuário) ou, na 1ª vez, dos últimos 10 commits.
-- API do GitHub sem login (60 consultas por hora por IP; a conferência usa 2–3, a 1ª atualização sem git ~12). Só o nome do repositório vai
+  fica com a mudança do usuário) ou, na 1ª vez, dos últimos 10 commits do `main` e da etiqueta da versão instalada.
+- API do GitHub sem login (60 consultas por hora por IP; a conferência usa 1 com git e até 3 sem git, a 1ª atualização sem git ~14). Só o nome do repositório vai
   na consulta.
 - `node motor\atualizar.mjs --verificar` confere; `--agora [--sem-npm]` confere e atualiza sem perguntas. Teste: `APPDATA=<pasta>`
   separa os dados; `KAITEN_REPO_ATUALIZACAO` / `KAITEN_GIT_ATUALIZACAO` trocam o repositório.
 
 ## Como o cliente atualiza
-- **Pela tela**: o servidor confere 1x por dia (15 s depois de abrir) o GitHub; atualização = ponto laranja no menu (em Atualizações; com o grupo fechado, em Configurações). "Atualizar agora" →
+- **Pela tela**: o servidor confere o GitHub ao abrir (se a última conferência tem mais de 10 minutos); atualização = ponto laranja no menu (em Atualizações; com o grupo fechado, em Configurações). "Atualizar agora" →
   **prepara** (git: busca os commits; .zip: baixa, extrai em `atualizacao\novo\` e compara; nada muda ainda).
   "Tenho o arquivo .zip" = o mesmo com um pacote `Kaiten Studio-x.y.z.zip`. **"Atualizar agora"** é um clique só: baixa, prepara e aplica (recusa se tem trabalho rodando). Grava
   `aplicar.json`, chama a oficina (`motor\oficina.mjs --fazer atualizar`, ver `instalacao.md`) e o servidor fecha; as etapas aparecem na mesma
@@ -55,9 +56,12 @@ módulo `AT` no `ferramentas.js`). Dados em `%APPDATA%\Kaiten Studio\atualizacao
   desfaz tudo (`recuperar()`). Ficam os 2 últimos backups.
 
 ## Publicar uma versão
-- Todo push no `main` do GitHub já chega para todos na próxima conferência (1x por dia ou no botão). Por isso: só subir o que está
-  testado, e títulos de commit claros (viram a lista "O que mudou").
-- Versão nova de verdade: subir o `"version"` do `package.json` e do `package-lock.json` (os dois campos) no mesmo push.
+- Push no `main` NÃO chega a ninguém. Chega quando se publica uma release no GitHub com a etiqueta `vX.Y.Z` (número maior que o anterior).
+- Antes de publicar: subir o `"version"` do `package.json` e do `package-lock.json` (os dois campos) para o mesmo número da etiqueta. Títulos
+  de commit claros (viram a lista "O que mudou").
+- Não trocar a etiqueta de uma versão já publicada: errou, publica um número novo.
+- Quem ainda tem um programa de antes desta regra segue o topo do `main` até receber uma versão que já a tem.
+- Testes: `interface\testes\atualizacao.test.mjs` (GitHub de mentira em `github-falso.mjs`).
 - Pacote .zip (para quem não usa o GitHub): `node motor\empacotar.mjs` → `pacote\Kaiten Studio-<versão>.zip` (+ `pacote\novidades-<versão>.txt`).
   **Não apagar os `.zip` antigos de `pacote\`**: é deles que sai o `versoes-anteriores.json`.
 - `KAITEN_SEM_NAVEGADOR=1` não abre janela ao reabrir.

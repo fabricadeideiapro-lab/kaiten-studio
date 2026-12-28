@@ -1,6 +1,6 @@
 // Kaiten Studio — tela "Atualizações" (rotas /api/atualizacao/*). O trabalho pesado fica no motor\atualizar.mjs.
 //
-// Fluxo: conferir no GitHub (1x por dia sozinho, ou no botão; ver motor\atualizar.mjs) ou escolher o .zip → "preparar" (extrai e confere, nada muda)
+// Fluxo: conferir no GitHub se tem versão publicada (sozinho ao abrir, ou no botão; ver motor\atualizar.mjs) ou escolher o .zip → "preparar" (extrai e confere, nada muda)
 // → "Atualizar agora": o servidor chama a oficina (motor\oficina.mjs --fazer atualizar) e FECHA; ela mostra as etapas na mesma
 // janela, aplica, instala as bibliotecas se mudaram e abre o programa de novo.
 // Arquivos que este computador tinha mudado (estilos criados pelo usuário) → projetos\atualizacao-<id>\ e o botão
@@ -58,7 +58,7 @@ export function criarAtualizacoes({ RAIZ, lerCorpo, json, sessaoOk, trabalhoRoda
     if (!verificando) verificando = AT.verificarOnline().finally(() => { verificando = null; });
     return verificando;
   }
-  // confere sozinho 1x por dia (15 s depois de abrir; sem internet não incomoda)
+  // confere sozinho ao abrir (3 s depois, se a última conferência tem mais de 10 minutos; sem internet não incomoda)
   setTimeout(() => {
     const v = AT.ultimaVerificacao();
     if (!v || Date.now() - Date.parse(v.conferidoEm) > INTERVALO_CHECK) verificar().catch((e) => log(`[atualização] ${e.message}`));

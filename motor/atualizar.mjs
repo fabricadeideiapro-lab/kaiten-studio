@@ -1,14 +1,15 @@
 // =====================================================================================
 // Kaiten Studio — ATUALIZAÇÃO. Só Node puro: funciona mesmo com node_modules quebrado.
 //
-// A versão nova vem SEMPRE do GitHub (ramo main de fabricadeideiapro-lab/kaiten-studio):
-//   - pasta clonada com git (tem .git e o git está instalado): git fetch + avança para o main do GitHub. Arquivo do programa
+// A versão nova vem SEMPRE de uma VERSÃO PUBLICADA no GitHub (release com etiqueta vX.Y.Z de fabricadeideiapro-lab/kaiten-studio),
+// nunca do topo do main. Rascunho e versão de teste não contam; sem versão publicada, não há atualização.
+//   - pasta clonada com git (tem .git e o git está instalado): git fetch da etiqueta + avança para ela. Arquivo do programa
 //     mudado neste computador que a versão nova também muda → o do usuário é guardado (projetos\atualizacao-<versão>\seu\)
 //     e volta pelo Claude; mudanças em arquivos que a versão nova não mexe continuam onde estão. Commits locais ficam num ramo
 //     "kaiten-antes-de-atualizar-<data>".
-//   - pasta sem git (baixada como .zip): baixa o .zip do commit do GitHub e aplica com o mesmo cuidado do pacote .zip (abaixo).
+//   - pasta sem git (baixada como .zip): baixa o .zip do commit da etiqueta e aplica com o mesmo cuidado do pacote .zip (abaixo).
 //     O commit instalado fica em %APPDATA%\Kaiten Studio\atualizacao\github.json.
-//   "Tem atualização" = o commit do GitHub é mais novo que o instalado (não depende do número da versão).
+//   "Tem atualização" = o número da versão publicada é maior que o da instalada.
 //
 //   node motor\atualizar.mjs --verificar          confere no GitHub se tem atualização
 //   node motor\atualizar.mjs --agora [--sem-npm]  confere no GitHub e já atualiza, sem perguntas
@@ -46,9 +47,9 @@ export const PASTA_APP = path.join(process.env.APPDATA || path.join(os.homedir()
 export const PASTA_ATU = path.join(PASTA_APP, 'atualizacao');
 // de onde vem a versão nova: o repositório do GitHub (KAITEN_REPO_ATUALIZACAO troca, KAITEN_GIT_ATUALIZACAO troca o endereço do git: testes)
 export const REPO = process.env.KAITEN_REPO_ATUALIZACAO || 'fabricadeideiapro-lab/kaiten-studio';
-const RAMO = 'main';
+const RAMO = 'main'; // só para comparar os arquivos de quem instalou pelo .zip (prepararBaseGithub); a versão nova nunca vem daqui
 const URL_GIT = process.env.KAITEN_GIT_ATUALIZACAO || `https://github.com/${REPO}.git`;
-const REF_GIT = 'refs/kaiten/atualizacao'; // onde o fetch guarda o main do GitHub quando o "origin" da pasta é outro
+const REF_GIT = 'refs/kaiten/atualizacao'; // onde o fetch guarda a etiqueta da versão publicada
 const NOME_PACOTE = 'kaiten-studio';
 const MESCLAR_JSON = ['fontes/fontes.json'];
 const SEMPRE_TROCAR = ['motor/arquivos.json', 'motor/versoes-anteriores.json', 'package.json', 'package-lock.json'];
@@ -203,19 +204,20 @@ export function preparar({ zip, pasta, raiz = RAIZ, origem = 'arquivo', forcar =
   if (pkg?.name !== NOME_PACOTE || !fs.existsSync(path.join(novoDir, 'interface', 'servidor.mjs')))
     throw new Error('Esse arquivo não é um pacote do Kaiten Studio (procure o Kaiten Studio-x.y.z.zip que você recebeu).');
   const de = versaoDe(raiz), para = pkg.version;
-  // do GitHub: a mesma versão com commits novos também vale (só não volta para uma versão mais velha)
-  if (!forcar && compararVersoes(para, de) < (github ? 0 : 1)) throw new Error(`Esse pacote é a versão ${para}, e a instalada já é a ${de}. Nada para atualizar.`);
+  if (github && para !== github.versao) throw new Error('A versão baixada não é a que foi publicada. Confira as atualizações de novo.');
+  if (!forcar && compararVersoes(para, de) < 1) throw new Error(`Esse pacote é a versão ${para}, e a instalada já é a ${de}. Nada para atualizar.`);
   const plano = planejar(raiz, novoDir);
   const info = lerJson(path.join(novoDir, 'motor', 'arquivos.json')) || {};
   const prep = { de, para, origem, novoDir, raiz, em: new Date().toISOString(), novidades: github?.novidades || info.novidades || [], data: github?.data || info.data || null,
-    sha: github?.sha || null, rotulo: github ? rotulo(para, github.data) : para,
+    sha: github?.sha || null, tag: github?.tag || null, rotulo: github ? rotulo(para, github.data) : para,
     resumo: { adicionar: plano.adicionar.length, trocar: plano.trocar.length + plano.mesclar.length, apagar: plano.apagar.length, iguais: plano.iguais },
     conflitos: plano.conflitos,
     dependencias: plano.trocar.includes('package-lock.json') && bibliotecasMudaram(path.join(raiz, 'package-lock.json'), path.join(novoDir, 'package-lock.json')) };
   gravarJson(arq.preparada, prep);
   return prep;
 }
-export const preparada = () => lerJson(arq.preparada);
+/** a atualização pronta para aplicar (a do GitHub sem etiqueta foi preparada do main por um programa antigo: não vale) */
+export function preparada() { const p = lerJson(arq.preparada); return p?.origem?.startsWith('GitHub') && !p.tag ? null : p; }
 export function descartar() {
   for (const f of [arq.preparada, arq.aplicar]) fs.rmSync(f, { force: true });
   fs.rmSync(arq.novo, { recursive: true, force: true });
@@ -425,15 +427,12 @@ function git(raiz, args, { ok = false } = {}) {
 /** a pasta foi clonada com git e o git está instalado? */
 export const temGit = (raiz = RAIZ) => fs.existsSync(path.join(raiz, '.git')) && git(raiz, ['rev-parse', '--is-inside-work-tree'], { ok: true })?.trim() === 'true';
 
-/** busca o main do GitHub (pelo "origin" se ele aponta para o repositório oficial; senão pelo endereço) → o ref local dele */
-function buscarGit(raiz) {
+/** busca a etiqueta publicada (pelo "origin" se ele aponta para o repositório oficial; senão pelo endereço) → o commit dela */
+function buscarGit(raiz, tag) {
   const origem = (git(raiz, ['remote', 'get-url', 'origin'], { ok: true }) || '').trim().replace(/\.git$/i, '').replace(/\/+$/, '').toLowerCase();
-  if (!process.env.KAITEN_GIT_ATUALIZACAO && (origem.endsWith('/' + REPO.toLowerCase()) || origem.endsWith(':' + REPO.toLowerCase()))) {
-    git(raiz, ['fetch', '--quiet', '--no-tags', 'origin', `+${RAMO}:refs/remotes/origin/${RAMO}`]);
-    return `refs/remotes/origin/${RAMO}`;
-  }
-  git(raiz, ['fetch', '--quiet', '--no-tags', URL_GIT, `+${RAMO}:${REF_GIT}`]);
-  return REF_GIT;
+  const oficial = !process.env.KAITEN_GIT_ATUALIZACAO && (origem.endsWith('/' + REPO.toLowerCase()) || origem.endsWith(':' + REPO.toLowerCase()));
+  git(raiz, ['fetch', '--quiet', '--no-tags', oficial ? 'origin' : URL_GIT, `+refs/tags/${tag}:${REF_GIT}`]);
+  return git(raiz, ['rev-parse', `${REF_GIT}^{commit}`]).trim();
 }
 
 /** commit do GitHub instalado nesta pasta (null = não se sabe: instalada por um pacote .zip) */
@@ -451,23 +450,31 @@ async function githubApi(caminho) {
   return r.json();
 }
 
+/** a maior versão publicada: { tag, versao } ou null (nenhuma). Só release de verdade, com etiqueta vX.Y.Z */
+async function versaoPublicada() {
+  const l = (await githubApi('releases?per_page=100')).filter((r) => !r.draft && !r.prerelease && /^v\d+\.\d+\.\d+$/.test(r.tag_name))
+    .map((r) => ({ tag: r.tag_name, versao: r.tag_name.slice(1) }));
+  return l.sort((a, b) => compararVersoes(b.versao, a.versao))[0] || null;
+}
+
 /**
- * Confere no GitHub se tem atualização. { fonte: 'github', modo: 'git'|'zip', disponivel, versao, rotulo, sha, novidades, data, zip? }
+ * Confere no GitHub se tem atualização. { fonte: 'github', modo: 'git'|'zip', disponivel, publicada, versao, tag, rotulo, sha, novidades, data, zip? }
  * O resultado fica guardado (a tela mostra sem perguntar de novo).
  */
 export async function verificarOnline({ raiz = RAIZ } = {}) {
   const instalada = versaoDe(raiz);
   let v;
   try {
-    if (temGit(raiz)) {
-      const ref = buscarGit(raiz);
-      const sha = git(raiz, ['rev-parse', ref]).trim();
-      const pkg = JSON.parse(git(raiz, ['show', `${ref}:package.json`]));
-      const novidades = git(raiz, ['log', '--no-merges', '--format=%s', `HEAD..${ref}`]).split('\n').map((x) => x.trim()).filter(Boolean);
-      v = { modo: 'git', sha, versao: pkg.version, disponivel: novidades.length > 0 || +git(raiz, ['rev-list', '--count', `HEAD..${ref}`]).trim() > 0,
-        novidades: novidades.slice(0, 30), data: git(raiz, ['log', '-1', '--format=%cI', ref]).trim() };
+    const modo = temGit(raiz) ? 'git' : 'zip', pub = await versaoPublicada();
+    if (!pub) v = { modo, sha: null, versao: instalada, disponivel: false, novidades: [], data: null };
+    else if (modo === 'git') {
+      const sha = buscarGit(raiz, pub.tag);
+      const pkg = JSON.parse(git(raiz, ['show', `${sha}:package.json`]));
+      const novidades = git(raiz, ['log', '--no-merges', '--format=%s', `HEAD..${sha}`]).split('\n').map((x) => x.trim()).filter(Boolean);
+      v = { modo, sha, versao: pkg.version, disponivel: +git(raiz, ['rev-list', '--count', `HEAD..${sha}`]).trim() > 0,
+        novidades: novidades.slice(0, 30), data: git(raiz, ['log', '-1', '--format=%cI', sha]).trim() };
     } else {
-      const c = await githubApi(`commits/${RAMO}`);
+      const c = await githubApi(`commits/refs/tags/${pub.tag}`);
       const sha = c.sha, base = shaInstalado(raiz);
       let disponivel = base !== sha, novidades = base === sha ? [] : [titulo(c.commit?.message)];
       if (base && base !== sha) {
@@ -475,14 +482,16 @@ export async function verificarOnline({ raiz = RAIZ } = {}) {
       }
       const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/package.json`, { headers: { 'User-Agent': 'Kaiten Studio' }, signal: AbortSignal.timeout(20_000) });
       if (!r.ok) throw new Error(`o GitHub respondeu ${r.status}`);
-      v = { modo: 'zip', sha, versao: (await r.json()).version, disponivel, novidades: novidades.filter(Boolean).slice(0, 30),
+      v = { modo, sha, versao: (await r.json()).version, disponivel, novidades: novidades.filter(Boolean).slice(0, 30),
         data: c.commit?.committer?.date || null, zip: `https://codeload.github.com/${REPO}/zip/${sha}` };
     }
+    if (pub && v.versao !== pub.versao) throw new Error(`a versão ${pub.tag} foi publicada com o número errado (${v.versao})`);
+    Object.assign(v, { publicada: !!pub, tag: pub?.tag || null });
   } catch (e) {
     const semNet = ['AbortError', 'TimeoutError'].includes(e.name) || /fetch failed|could not resolve|unable to access/i.test(e.message);
     throw new Error(`Não consegui conferir as atualizações no GitHub (${semNet ? 'sem resposta da internet' : e.message}).`);
   }
-  if (compararVersoes(v.versao, instalada) < 0) v.disponivel = false; // nunca volta para uma versão mais velha
+  if (compararVersoes(v.versao, instalada) < 1) v.disponivel = false; // só número maior: nunca volta para uma versão mais velha
   v = { fonte: 'github', instalada, ...v, rotulo: rotulo(v.versao, v.data), conferidoEm: new Date().toISOString() };
   gravarJson(arq.verificacao, v);
   return v;
@@ -491,17 +500,20 @@ export const ultimaVerificacao = () => lerJson(arq.verificacao);
 /** a atualização conferida ainda serve para esta pasta? (depois de atualizar, o commit instalado muda) */
 export function aindaDisponivel(v, raiz = RAIZ) {
   if (!v?.disponivel) return false;
-  if (v.fonte === 'github') return !!v.sha && shaInstalado(raiz) !== v.sha;
+  if (v.fonte === 'github' && !v.tag) return false; // conferência de um programa antigo, que seguia o main
   return compararVersoes(v.versao, versaoDe(raiz)) > 0;
 }
 
-/** instalação sem git: como os arquivos vieram do GitHub (o commit instalado; sem ele, os últimos 10), para separar o que o usuário mudou */
+/** instalação sem git: como os arquivos vieram do GitHub (o commit instalado; sem ele, a etiqueta da versão e os últimos 10), para separar o que o usuário mudou */
 async function prepararBaseGithub(raiz) {
   const sha = shaInstalado(raiz);
   let arvores = [];
   if (sha) try { arvores = [(await githubApi(`commits/${sha}`)).commit.tree.sha]; } catch { }
   const exata = arvores.length === 1;
-  if (!arvores.length) arvores = (await githubApi(`commits?sha=${RAMO}&per_page=10`)).map((c) => c.commit.tree.sha);
+  if (!arvores.length) {
+    arvores = (await githubApi(`commits?sha=${RAMO}&per_page=10`)).map((c) => c.commit.tree.sha);
+    try { arvores.push((await githubApi(`commits/refs/tags/v${versaoDe(raiz)}`)).commit.tree.sha); } catch { }
+  }
   const arquivos = {};
   for (const a of arvores) {
     const t = await githubApi(`git/trees/${a}?recursive=1`);
@@ -529,7 +541,7 @@ export async function baixarEPreparar(info, aoProgresso = () => {}) {
   finally { fs.rmSync(destino, { force: true }); }
 }
 
-// ------------------------------------------------------------------ pasta com git: avança para o main do GitHub
+// ------------------------------------------------------------------ pasta com git: avança para a versão publicada
 /** o que a atualização muda e o que o usuário mudou nesses mesmos arquivos */
 function planoGit(raiz, sha) {
   const linhas = git(raiz, ['-c', 'core.quotepath=off', 'diff', '--name-status', '--no-renames', 'HEAD', sha]).split('\n').filter(Boolean).map((l) => l.split('\t'));
@@ -544,18 +556,17 @@ function planoGit(raiz, sha) {
 }
 
 function prepararGit(info, raiz = RAIZ) {
-  const ref = buscarGit(raiz);
-  const sha = git(raiz, ['rev-parse', ref]).trim(), head = git(raiz, ['rev-parse', 'HEAD']).trim();
-  if (sha === head) throw new Error('Você já tem a versão mais nova do GitHub.');
+  const sha = buscarGit(raiz, info.tag);
+  if (sha !== info.sha) throw new Error('A versão publicada mudou depois da conferência. Confira as atualizações de novo.');
   const pkg = JSON.parse(git(raiz, ['show', `${sha}:package.json`]));
   const de = versaoDe(raiz);
-  if (compararVersoes(pkg.version, de) < 0) throw new Error(`A versão do GitHub (${pkg.version}) é mais velha que a instalada (${de}).`);
+  if (compararVersoes(pkg.version, de) < 1) throw new Error(`A versão publicada é a ${pkg.version}, e a instalada já é a ${de}. Nada para atualizar.`);
   const plano = planoGit(raiz, sha);
   const data = git(raiz, ['log', '-1', '--format=%cI', sha]).trim();
   const novidades = git(raiz, ['log', '--no-merges', '--format=%s', `HEAD..${sha}`]).split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 30);
   const lockNovo = git(raiz, ['show', `${sha}:package-lock.json`], { ok: true });
   let lockLocal = null; try { lockLocal = fs.readFileSync(path.join(raiz, 'package-lock.json'), 'utf8'); } catch { }
-  const prep = { modo: 'git', de, para: pkg.version, rotulo: rotulo(pkg.version, data), sha, origem: 'GitHub (git)', raiz, em: new Date().toISOString(),
+  const prep = { modo: 'git', de, para: pkg.version, rotulo: rotulo(pkg.version, data), sha, tag: info.tag, origem: 'GitHub (git)', raiz, em: new Date().toISOString(),
     novidades: novidades.length ? novidades : info?.novidades || [], data,
     resumo: { adicionar: plano.adicionados.length, trocar: plano.mudados.length, apagar: plano.apagados.length, iguais: 0 },
     conflitos: [...plano.conflitos, ...plano.noCaminho],
@@ -567,7 +578,7 @@ function prepararGit(info, raiz = RAIZ) {
 function aplicarGit(prep, { log = console.log, npm = true } = {}) {
   const raiz = prep.raiz || RAIZ, sha = prep.sha, de = versaoDe(raiz), para = prep.para;
   if (!temGit(raiz)) throw new Error('O git não está disponível nesta pasta. Rode o "Atualizar Kaiten Studio.bat" de novo.');
-  if (git(raiz, ['cat-file', '-e', `${sha}^{commit}`], { ok: true }) === null) buscarGit(raiz);
+  if (git(raiz, ['cat-file', '-e', `${sha}^{commit}`], { ok: true }) === null && prep.tag) buscarGit(raiz, prep.tag);
   const head = git(raiz, ['rev-parse', 'HEAD']).trim();
   if (head === sha) { descartar(); log('Já está na versão mais nova.'); return { de, para, rotulo: prep.rotulo, sha, em: new Date().toISOString(), novidades: [], conflitos: [], pastaMescla: null, dependencias: null }; }
   const plano = planoGit(raiz, sha);
@@ -583,7 +594,7 @@ function aplicarGit(prep, { log = console.log, npm = true } = {}) {
     if (plano.descartar.length) git(raiz, ['checkout', 'HEAD', '--', ...plano.descartar]);
     for (const r of plano.noCaminho) fs.rmSync(path.join(raiz, r), { force: true });
     if (git(raiz, ['merge-base', '--is-ancestor', 'HEAD', sha], { ok: true }) !== null) git(raiz, ['merge', '--ff-only', '--quiet', sha]);
-    else { // tem commits feitos neste computador: ficam guardados num ramo, e a pasta vai para o main do GitHub
+    else { // tem commits feitos neste computador: ficam guardados num ramo, e a pasta vai para a versão publicada
       // (voltando de versão, o commit atual é o do GitHub: não tem nada do usuário para guardar)
       if (!prep.voltar) ramoGuardado = `kaiten-antes-de-atualizar-${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}`;
       if (ramoGuardado) git(raiz, ['branch', '-f', ramoGuardado, 'HEAD']);
@@ -694,7 +705,7 @@ async function assistente() {
           if (v.novidades?.length) { console.log(' O que mudou:'); for (const n of v.novidades.slice(0, 12)) console.log('  • ' + n); }
           if (await sim(' Baixar agora?')) prep = await baixarEPreparar(v, ({ baixado, total }) => { if (baixado) process.stdout.write(`\r Baixando... ${total ? Math.round(100 * baixado / total) + '%' : (baixado / 1048576).toFixed(1) + ' MB'}   `); });
           console.log('');
-        } else console.log(` Você já tem a versão mais nova (${v.instalada}).`);
+        } else console.log(` ${semNovidade(v)}`);
       } catch (e) { console.log(' ' + e.message); }
       if (!prep && await sim('\n Você tem o arquivo .zip da versão nova no computador? Escolher o arquivo?')) {
         const zip = janelaWindows('zip');
@@ -716,17 +727,19 @@ async function assistente() {
   return 0;
 }
 
+const semNovidade = (v) => (v.publicada ? `Já está na versão mais nova (${v.instalada}).` : `Não há atualização: nenhuma versão foi publicada ainda (instalada: ${v.instalada}).`);
+
 async function principal() {
   if (tem('verificar')) {
     const v = await verificarOnline();
-    console.log(v.disponivel ? `Tem atualização (${v.modo === 'git' ? 'git' : '.zip do GitHub'}): ${v.rotulo} (instalada: ${v.instalada})` : `Já está na versão mais nova (${v.instalada}).`);
+    console.log(v.disponivel ? `Tem atualização (${v.modo === 'git' ? 'git' : '.zip do GitHub'}): ${v.rotulo} (instalada: ${v.instalada})` : semNovidade(v));
     for (const n of v.novidades || []) console.log('  • ' + n);
     return 0;
   }
   if (tem('agora')) { // confere no GitHub e atualiza sem perguntas
     await esperarFechar(); recuperar();
     const v = await verificarOnline();
-    if (!v.disponivel) { console.log(`Já está na versão mais nova (${v.instalada}).`); return 0; }
+    if (!v.disponivel) { console.log(semNovidade(v)); return 0; }
     mostrarPreparada(await baixarEPreparar(v));
     const r = aplicar({ npm: !tem('sem-npm') });
     return r.dependencias === false && !tem('sem-npm') ? 1 : 0;
