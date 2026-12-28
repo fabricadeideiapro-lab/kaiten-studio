@@ -41,6 +41,8 @@
   (`?foco=` no sinal da página). Liga/desliga na janela de acompanhar (`/api/avisos`). Tarefa demorada nova → chamar `avisarWindows`.
 - **Testes** (`npm.cmd test`): `interface\testes\` abre uma cópia do programa numa pasta temporária (porta, %APPDATA% e projetos próprios, sem
   Lixeira nem avisos; `apoio.mjs`) e confere envio, exclusão, limpeza, Editor, Editor de cenas e todas as telas.
+  No GitHub rodam no Windows a cada mudança (`.github\workflows\testes.yml`: só leitura, ações fixadas por commit). Pasta de testes nova = pôr no
+  `"test"` do `package.json` com `*.test.mjs` (pasta solta não roda no Node 22 em diante).
 - `interface\servidor.mjs` (servidor/API) e `interface\publico\index.html` (tela). Cores da logo:
   verde **#0F766E** e preto; a logo é o `interface\logo.jpg` (o servidor aceita `logo.png/.jpg/.jpeg/.webp` em `interface\` ou na raiz).
 - **Tamanhos (obrigatório)**: letra só `--letra-pp/p/n/m/g/gg` (12, 13, 15, 17, 20, 34 px) e canto só `--canto-p/m/g` (8, 12, 18 px), pílula 99px ou 50%. Ficam no
