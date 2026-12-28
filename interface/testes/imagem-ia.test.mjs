@@ -43,7 +43,8 @@ fs.writeFileSync('imagem.html', tinha ? fs.readFileSync('imagem.html', 'utf8').r
   : '<body style="margin:0;background:#ff0000"><img src="apoio-1.png"><img src="http://example.com/x.png"><img src="/../../x.png"><script type="module">import * as T from "/three/build/three.module.js"; window.PRONTO = !!T.Scene;</script>');
 diz({ type: 'system', subtype: 'init', model: 'opus' });
 diz({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: 'node desenhar.mjs' } }] } });
-const r = spawnSync(process.execPath, ['desenhar.mjs'], { encoding: 'utf8', windowsHide: true });
+// o navegador do desenhista precisa da pasta de usuário de verdade (com a de mentira o Chrome não abre no Windows)
+const r = spawnSync(process.execPath, ['desenhar.mjs'], { encoding: 'utf8', windowsHide: true, env: { ...process.env, USERPROFILE: ${JSON.stringify(process.env.USERPROFILE || os.homedir())} } });
 fs.writeFileSync(path.join(${JSON.stringify(T)}, 'claude.json'), JSON.stringify({ a, pedido, antes, saida: r.stdout + r.stderr }));
 diz({ type: 'result', subtype: 'success', result: 'PRONTO' });`;
 
