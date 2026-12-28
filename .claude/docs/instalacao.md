@@ -16,7 +16,7 @@
 - `package.json` tem `allowScripts` (npm 11+ bloqueia scripts de instalação): ffmpeg-static, onnxruntime-node, sharp,
   protobufjs precisam rodar. Se atualizar uma versão, atualizar ali também.
 - `Abrir Kaiten Studio.bat` roda antes `motor\oficina.mjs --se-precisar --janela`: biblioteca faltando ou atualização pela metade =
-  conserta sozinho mostrando as etapas e já abre o programa (sai com 10). Sem o Node, oferece rodar o instalador.
+  conserta sozinho mostrando as etapas e já abre o programa (sai com 10). Não abriu logo depois de uma atualização = oferece a volta (ver `atualizacao.md`). Sem o Node, oferece rodar o instalador.
 - Os `.bat` conferem o Node **rodando `node -v`**, nunca com `where node` (o `where` acha restos de instalações antigas que não
   rodam; aí a versão vinha vazia, o `if LSS 20` dava erro de sintaxe e a janela fechava sozinha). Se não rodar, procuram em
   `%ProgramFiles%\nodejs` e `%LOCALAPPDATA%\Programs\nodejs` e põem no PATH (também logo depois do winget, sem reabrir).
@@ -32,7 +32,7 @@
 
 ## Oficina: o que só dá para fazer com o programa fechado
 - **`motor\oficina.mjs --fazer atualizar|voltar|consertar`**: o servidor chama (`chamarOficina`, `interface\saude.mjs`) e fecha. Ela espera,
-  assume o **mesmo endereço** (127.0.0.1:4600) e responde só `GET /api/oficina` (etapas), roda o trabalho em outro processo e abre o programa
+  assume o **mesmo endereço** (127.0.0.1:4610) e responde só `GET /api/oficina` (etapas), roda o trabalho em outro processo e abre o programa
   de novo. A janela que já estava aberta mostra as etapas (`oficina.js`) e recarrega; sem janela olhando, abre uma. Nada de console preto.
 - O trabalho avisa com `@@ETAPA id` e `@@FALHA texto` (`etapa()`/`falha()` do `bibliotecas.mjs`). Registro em
   `%APPDATA%\Kaiten Studio\oficina.log`; resultado em `oficina.json` (falhou → faixa no alto do programa).

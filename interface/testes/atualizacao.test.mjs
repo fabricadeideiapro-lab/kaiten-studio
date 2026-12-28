@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { RAIZ, lerJson, gravar } from './apoio.mjs';
+import { RAIZ, abrirPrograma, espera, lerJson, gravar } from './apoio.mjs';
 
 /** um "GitHub" local e um programa instalado a partir dele (modo 'git' = clonado, 'zip' = baixado como .zip) */
 export function instalacao(t, modo) {
@@ -19,9 +19,10 @@ export function instalacao(t, modo) {
     pasta, origem, raiz, dados, git,
     commitar(texto, v) { if (v) versao(v); fs.writeFileSync(path.join(origem, 'programa.txt'), texto); git('add', '-A'); git('commit', '-q', '-m', texto); return git('rev-parse', 'HEAD'); },
     publicar(tag, extra = {}) { git('tag', '-a', tag, '-m', tag); releases.unshift({ tag_name: tag, draft: false, prerelease: false, ...extra }); gravar(path.join(pasta, 'releases.json'), releases); },
-    rodar(...args) {
+    rodar(...args) { return x.rodarCom('', ...args); },
+    rodarCom(input, ...args) { // input = o que a pessoa responde
       const r = spawnSync(process.execPath, ['--import', pathToFileURL(path.join(RAIZ, 'interface', 'testes', 'github-falso.mjs')).href, path.join(raiz, 'motor', 'atualizar.mjs'), ...args],
-        { cwd: raiz, encoding: 'utf8', input: '', timeout: 60_000, windowsHide: true, env: { ...process.env, APPDATA: dados, KAITEN_TESTE_ORIGEM: origem, KAITEN_GIT_ATUALIZACAO: origem, KAITEN_REPO_ATUALIZACAO: 'teste/kaiten-studio' } });
+        { cwd: raiz, encoding: 'utf8', input, timeout: 60_000, windowsHide: true, env: { ...process.env, APPDATA: dados, KAITEN_TESTE_ORIGEM: origem, KAITEN_GIT_ATUALIZACAO: origem, KAITEN_REPO_ATUALIZACAO: 'teste/kaiten-studio' } });
       return { codigo: r.status, saida: r.stdout + r.stderr };
     },
     programa: () => fs.readFileSync(path.join(raiz, 'programa.txt'), 'utf8'),
@@ -85,3 +86,35 @@ for (const modo of ['git', 'zip']) {
     const r = x.rodar('--voltar', '--sem-npm'); assert.equal(x.programa(), 'primeira', r.saida); assert.equal(x.versao(), '1.0.0');
   });
 }
+
+// ---------------------------------------------------------------- a versão nova não abriu: o "Abrir Kaiten Studio.bat" oferece a volta
+const RESPONDE = { skip: process.platform === 'win32' && 'no Windows a pergunta é uma caixa na tela' };
+for (const modo of ['git', 'zip']) {
+  const atualizada = (t) => { const x = instalacao(t, modo); x.commitar('segunda', '1.1.0'); x.publicar('v1.1.0'); x.rodar('--agora', '--sem-npm'); assert.equal(x.programa(), 'segunda'); return x; };
+  test(`${modo}: não abriu depois de atualizar: pergunta e, com o sim, volta`, RESPONDE, (t) => {
+    const x = atualizada(t), r = x.rodarCom('s\n', '--voltar', '--perguntar', '--sem-npm');
+    assert.match(r.saida, /1\.1\.0 não abriu.*1\.0\.0/s); assert.equal(x.programa(), 'primeira', r.saida);
+  });
+  test(`${modo}: não abriu depois de atualizar: com o não, nada muda`, RESPONDE, (t) => {
+    const x = atualizada(t), r = x.rodarCom('n\n', '--voltar', '--perguntar', '--sem-npm');
+    assert.match(r.saida, /não abriu/); assert.equal(r.codigo, 1); assert.equal(x.programa(), 'segunda');
+  });
+  test(`${modo}: a versão nova já abriu uma vez: a falha é outra e a volta não é oferecida`, (t) => {
+    const x = atualizada(t), f = path.join(x.dados, 'Kaiten Studio', 'atualizacao', 'ultima.json'); gravar(f, { ...lerJson(f), abriu: true });
+    const r = x.rodarCom('s\n', '--voltar', '--perguntar', '--sem-npm');
+    assert.equal(r.codigo, 1); assert.equal(r.saida.trim(), ''); assert.equal(x.programa(), 'segunda');
+  });
+}
+test('nunca atualizou: nada para oferecer', (t) => { const r = instalacao(t, 'zip').rodarCom('s\n', '--voltar', '--perguntar'); assert.equal(r.codigo, 1); assert.equal(r.saida.trim(), ''); });
+
+test('o programa que abriu anota que a versão nova funciona', async () => {
+  let f; const prog = await abrirPrograma({ antes: (appdata) => { f = path.join(appdata, 'Kaiten Studio', 'atualizacao', 'ultima.json'); gravar(f, { de: '1.0.0', para: '1.1.0' }); } });
+  try { for (let i = 0; i < 40 && !lerJson(f).abriu; i++) await espera(200); assert.equal(lerJson(f).abriu, true); assert.equal(lerJson(f).para, '1.1.0'); } finally { await prog.fechar(); }
+});
+
+test('Abrir Kaiten Studio.bat: se não abrir, oferece a volta e só então tenta de novo', () => {
+  const l = fs.readFileSync(path.join(RAIZ, 'Abrir Kaiten Studio.bat'), 'utf8').split(/\r?\n/).map((x) => x.trim());
+  const abre = l.indexOf('node interface\\servidor.mjs --janela'), volta = l.indexOf('node motor\\atualizar.mjs --voltar --perguntar'), denovo = l.lastIndexOf('node interface\\servidor.mjs --janela');
+  assert.ok(abre > 0 && abre < volta && volta < denovo, l.join('\n'));
+  assert.equal(l[abre + 1], 'if not errorlevel 1 exit /b 0'); assert.equal(l[volta + 1], 'if errorlevel 1 (');
+});

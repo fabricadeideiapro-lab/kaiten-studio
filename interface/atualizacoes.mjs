@@ -60,6 +60,7 @@ export function criarAtualizacoes({ RAIZ, lerCorpo, json, sessaoOk, trabalhoRoda
   }
   // confere sozinho ao abrir (3 s depois, se a última conferência tem mais de 10 minutos; sem internet não incomoda)
   setTimeout(() => {
+    AT.marcarAberta();
     const v = AT.ultimaVerificacao();
     if (!v || Date.now() - Date.parse(v.conferidoEm) > INTERVALO_CHECK) verificar().catch((e) => log(`[atualização] ${e.message}`));
   }, 3_000).unref?.();

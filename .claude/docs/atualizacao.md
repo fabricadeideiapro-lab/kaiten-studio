@@ -40,6 +40,10 @@ módulo `AT` no `ferramentas.js`). Dados em `%APPDATA%\Kaiten Studio\atualizacao
   `voltar` (git: o commit de antes; .zip: a pasta de backup e a lista de arquivos). O que o usuário tinha mudado antes volta do jeito dele; o que
   mudou depois fica em `projetos\\atualizacao-…\\seu`. Só aparece se `podeVoltar()` (a cópia existe e a pasta não mudou de versão), e só
   para atualizações aplicadas por uma versão mais nova que a 2.1.0.
+- **A versão nova não abre**: o `Abrir Kaiten Studio.bat` roda `atualizar.mjs --voltar --perguntar` quando o `servidor.mjs --janela` sai com erro.
+  Só pergunta se o programa nunca abriu desde a última atualização (`ultima.json` sem `abriu`, que o servidor grava 3 s depois de abrir) e se
+  `podeVoltar()`. A pergunta é uma caixa do Windows (o atalho abre o `.bat` minimizado). Se o próprio `atualizar.mjs` novo estiver quebrado, não
+  tem como oferecer: por isso ele só usa Node puro.
 - Atualização que falhou não tenta de novo sozinha a cada abertura (o `aplicar.json` é apagado): fica o botão.
 
 ## O que não pode estragar

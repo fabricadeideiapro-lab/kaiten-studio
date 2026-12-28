@@ -8,6 +8,13 @@ node -v >nul 2>nul || if exist "%LOCALAPPDATA%\Programs\nodejs\node.exe" set "PA
   node motor\oficina.mjs --se-precisar --janela
   if errorlevel 10 exit /b 0
   node interface\servidor.mjs --janela
+  if not errorlevel 1 exit /b 0
+  node motor\atualizar.mjs --voltar --perguntar
+  if errorlevel 1 (
+    pause
+    exit /b 1
+  )
+  node interface\servidor.mjs --janela
   if errorlevel 1 pause
   exit /b 0
 )

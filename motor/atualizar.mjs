@@ -17,6 +17,8 @@
 //   node motor\atualizar.mjs --aplicar            aplica a atualização já preparada (a tela "Atualizações" prepara)
 //        [--esperar PID] [--reabrir]               (versões até a 2.1.0; hoje a tela usa a motor\oficina.mjs)
 //   node motor\atualizar.mjs --voltar             volta para a versão de antes da última atualização
+//        [--perguntar]                             (o "Abrir Kaiten Studio.bat" usa quando o programa não abre: só pergunta se a falha
+//                                                  veio logo depois de atualizar; sai com 0 se voltou, 1 se não)
 //   node motor\atualizar.mjs --assistente         o "Atualizar Kaiten Studio.bat": rodando no pacote NOVO extraído,
 //                                                 pergunta onde está a instalação antiga; rodando na instalação,
 //                                                 procura na internet ou pede o .zip
@@ -369,6 +371,8 @@ export function podeVoltar(raiz = RAIZ) {
   if (v.modo === 'git') return temGit(raiz) && shaInstalado(raiz) === u.sha && git(raiz, ['cat-file', '-e', `${v.sha}^{commit}`], { ok: true }) !== null ? { para: v.para } : null;
   return fs.existsSync(v.backup) ? { para: v.para } : null;
 }
+/** o programa abriu: a versão nova funciona (se um dia não abrir, a culpa não é da atualização) */
+export function marcarAberta() { const u = ultima(); if (u && !u.abriu) gravarJson(arq.ultima, { ...u, abriu: true }); }
 /** volta os arquivos do programa. Precisa do programa FECHADO. O que o usuário mudou depois da atualização fica guardado em projetos\\. */
 export function voltar({ log = console.log, npm = true } = {}) {
   recuperar(log);
@@ -664,6 +668,15 @@ function janelaWindows(tipo) {
   try { return execFileSync('powershell.exe', ['-STA', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', '[Console]::OutputEncoding = [Text.Encoding]::UTF8; ' + script], { encoding: 'utf8' }).trim() || null; }
   catch { return null; }
 }
+/** pergunta numa caixa do Windows (o atalho abre o .bat minimizado: ninguém veria a pergunta no console); sem ela, no console */
+async function perguntarVolta(u, para) {
+  const texto = `O Kaiten Studio ${u.para} não abriu depois da atualização. Voltar para a versão ${para}? Seus vídeos e projetos não são mexidos.`;
+  if (process.platform === 'win32') {
+    const script = `Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form -Property @{TopMost=$true}; [System.Windows.Forms.MessageBox]::Show($f, '${texto}', 'Kaiten Studio', 'YesNo', 'Question')`;
+    try { return execFileSync('powershell.exe', ['-STA', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], { encoding: 'utf8', windowsHide: true }).trim() === 'Yes'; } catch { }
+  }
+  return sim(`\n ${texto}`);
+}
 async function esperarFechar() {
   while (await programaAberto()) {
     console.log('\n O Kaiten Studio está aberto. Feche a janela dele e espere uns 30 segundos.');
@@ -745,6 +758,10 @@ async function principal() {
     return r.dependencias === false && !tem('sem-npm') ? 1 : 0;
   }
   if (tem('voltar')) { // desfaz a última atualização (a tela Atualizações chama pela oficina.mjs)
+    if (tem('perguntar')) {
+      const u = ultima(), v = u && !u.abriu ? podeVoltar() : null;
+      if (!v || !await perguntarVolta(u, v.para)) return 1;
+    }
     if (process.env.KAITEN_OFICINA !== '1') await esperarFechar();
     try { return voltar({ npm: !tem('sem-npm') }).dependencias === false ? 1 : 0; } catch (e) { console.log('\n' + e.message); falha(e.message); return 1; }
   }
