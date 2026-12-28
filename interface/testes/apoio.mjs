@@ -48,7 +48,7 @@ export async function abrirPrograma({ kit = false, antes = null } = {}) { // ant
   throw new Error('O programa não abriu:\n' + saida.slice(-2000));
 }
 export async function api(prog, rota, corpo, metodo = corpo === undefined ? 'GET' : 'POST') {
-  const r = await fetch(prog.url + rota, { method: metodo, headers: corpo === undefined ? {} : { 'Content-Type': 'application/json' }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+  const r = await fetch(prog.url + rota, { method: metodo, headers: corpo === undefined ? {} : { 'Content-Type': 'application/json' }, body: corpo === undefined ? undefined : JSON.stringify(corpo) }).catch(async (e) => { let vivo; try { vivo = (await fetch(prog.url + '/api/info')).status; } catch (x) { vivo = 'morto ' + x.cause?.code; } throw new Error(`DIAG ${metodo} ${rota}: ${e.message} | causa ${e.cause?.code} ${e.cause?.message} local ${JSON.stringify(e.cause?.socket || {})} | depois: ${vivo} | saida: ${prog.saida().slice(-1500)}`); });
   return { status: r.status, d: await r.json().catch(() => null) };
 }
 export const lerJson = (...p) => JSON.parse(fs.readFileSync(path.join(...p), 'utf8'));
