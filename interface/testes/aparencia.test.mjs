@@ -70,15 +70,17 @@ test('1 vídeo, 2 vídeos', async (t) => {
   assert.match(texto, /1 vídeo\b(?!s)/); assert.match(texto, /2 vídeos\b/);
 });
 
-test('botão apagado dá para ler (contraste de 4,5 ou mais) e ainda parece desligado', async (t) => {
+for (const tema of ['claro', 'escuro']) test(`botão apagado dá para ler (contraste de 4,5 ou mais) e ainda parece desligado: tema ${tema}`, async (t) => {
   if (!tela) return t.skip('sem Edge/Chrome');
-  const medidas = await tela.pag.evaluate(() => {
+  const medidas = await tela.pag.evaluate((escuro) => {
+    if (escuro) document.documentElement.setAttribute('data-tema', 'escuro');
     const num = (c) => (c.match(/[\d.]+/g) || []).map(Number), lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
     const fundo = (e) => { const pilha = []; for (let x = e; x; x = x.parentElement) { const c = num(getComputedStyle(x).backgroundColor); const a = c[3] ?? 1; if (c.length && a > 0) { pilha.push([c, a]); if (a === 1) break; } } let f = [0, 0, 0]; for (const [c, a] of pilha.reverse()) f = f.map((v, i) => v * (1 - a) + c[i] * a); return f; };
     const razao = (e) => { const s = getComputedStyle(e), o = +s.opacity, f = fundo(e), c = num(s.color).slice(0, 3).map((v, i) => v * o + f[i] * (1 - o)), [a, b] = [lum(c), lum(f)].sort((x, y) => y - x); return +((a + 0.05) / (b + 0.05)).toFixed(2); };
     const cartao = document.querySelector('.cartao'), l = {};
     for (const cl of ['botao', 'botao botao-fantasma', 'botao travado']) { const b = document.createElement('button'); b.className = cl; b.textContent = 'Enviar'; b.disabled = !cl.includes('travado'); cartao.append(b); l[cl] = razao(b); b.remove(); }
+    document.documentElement.removeAttribute('data-tema');
     return l;
-  });
+  }, tema === 'escuro');
   for (const [c, r] of Object.entries(medidas)) assert.ok(r >= 4.5 && r < 9, `${c}: ${r}`);
 });
