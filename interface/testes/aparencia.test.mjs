@@ -84,3 +84,8 @@ for (const tema of ['claro', 'escuro']) test(`botão apagado dá para ler (contr
   }, tema === 'escuro');
   for (const [c, r] of Object.entries(medidas)) assert.ok(r >= 4.5 && r < 9, `${c}: ${r}`);
 });
+
+test('a letra é a mesma em todas as telas (nenhum <code> ficou aberto)', () => {
+  const abertos = ler('index.html').split('\n').map((l, i) => [i + 1, (l.match(/<code\b/g) || []).length, (l.match(/<\/code>/g) || []).length]).filter(([, a, f]) => a !== f);
+  assert.deepEqual(abertos, []);
+});
