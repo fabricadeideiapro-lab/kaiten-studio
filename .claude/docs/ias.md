@@ -41,8 +41,9 @@ A escolha vale para tudo que o app pede à IA: Editar agora, ajustes, cortes (e 
 
 ## Planos grátis (para testar sem pagar)
 - **Antigravity**: plano individual grátis com cota semanal (conta Google pessoal). É o caminho para testar de graça.
-- **Gemini CLI**: o login grátis com conta Google pessoal acabou (o Google mandou esses usuários para o Antigravity CLI);
-  só com chave grátis da API do Gemini (Google AI Studio, poucos pedidos por dia, modelo Flash) em `GEMINI_API_KEY`.
+- **Gemini CLI**: conta Google pessoal (grátis, AI Pro e Ultra) parou em 18/06/2026; o Google manda para o Antigravity CLI. Ele garante só a conta de
+  empresa (Code Assist Standard/Enterprise) e a chave PAGA da API; chave grátis não é citada (não testada). Quem escolhe com login do Google vê o aviso
+  (`avisoConta()` no `ias.mjs`, com a frase do `traduzirErroIA`). Testes: `interface\testes\gemini-conta.test.mjs`.
 - **Codex**: precisa de plano do ChatGPT; no grátis o acesso pelo terminal não é garantido.
 
 ## Regras e skills para todas as IAs

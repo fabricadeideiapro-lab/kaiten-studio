@@ -17,7 +17,7 @@ const CI = (() => {
   const chaveDe = (x) => JSON.stringify({ ...x, tarefa: x.tarefa && { ...x.tarefa, linha: '' } });
   function cartao(x) {
     const t = x.tarefa, rodando = t?.estado === 'rodando';
-    const [cls, sit] = !x.instalado ? ['nao', 'Não instalada'] : x.conectado === true ? ['ok', x.porChave ? 'Pronta (chave guardada)' : 'Pronta para usar']
+    const [cls, sit] = !x.instalado ? ['nao', 'Não instalada'] : x.aviso ? ['falta', 'Conta Google: veja o aviso'] : x.conectado === true ? ['ok', x.porChave ? 'Pronta (chave guardada)' : 'Pronta para usar']
       : x.conectado === false || x.porChave ? ['falta', x.porChave ? 'Falta a chave' : 'Falta entrar na conta'] : ['nao', 'Não sei se a conta está conectada'];
     const b = (acao, nome, forte) => `<button class="botao${forte ? '' : ' fantasma'}" data-acao="${acao}">${nome}</button>`;
     const l = (acao, nome) => `<button class="ci-link" data-acao="${acao}">${nome}</button>`;
@@ -37,6 +37,7 @@ const CI = (() => {
     return `<div class="ci-topo"><b>${esc(x.nome)}</b><small>${esc(x.empresa)}${x.versao ? ` · ${esc(x.versao)}` : ''}</small></div>`
       + `<div class="ci-situacao ${cls}">${sit}${x.escolhida ? ' · em uso' : ''}</div>`
       + `<p class="ci-plano">${esc(x.plano)}${x.emTeste ? ' No Kaiten Studio, ainda está em teste.' : ''}</p>`
+      + (x.aviso ? `<p class="ci-plano"><b>⚠ ${esc(x.aviso)}</b></p>` : '')
       + (x.soDesktop ? '<p class="ci-plano">Você tem o app Claude, mas aqui quem trabalha é o <b>Claude Code</b>, que é outro programa. A conta é a mesma: clique em Instalar e depois entre com ela.</p>' : '')
       + (t ? `<div class="ci-tarefa ${t.estado}">${esc(t.texto)}<span class="ci-linha">${esc(t.linha || '')}</span></div>` : '')
       + (rodando && t.url ? `<div class="ci-links">${l('abrir', 'Abrir a página de login de novo')}</div>` : '')

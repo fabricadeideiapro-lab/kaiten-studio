@@ -389,7 +389,7 @@ const ADAPTADORES = {
   // Agente = --approval-mode auto_edit (arquivos da pasta) + regras (--admin-policy, ver REGRAS) para liberar só o node. Lê GEMINI.md, não o CLAUDE.md.
   gemini: {
     nome: 'Gemini CLI', curto: 'Gemini', empresa: 'Google', comando: 'gemini', versao: [['--version']],
-    conta: 'conta Google ou chave da API do Gemini',
+    conta: 'chave da API do Gemini ou conta Google de empresa',
     instalar: 'npm.cmd install -g @google/gemini-cli',
     entrar: 'gemini', // não tem comando de login: abre e pede para entrar (depois /quit)
     // sem comando de status: login do Google guardado em %USERPROFILE%\.gemini\oauth_creds.json, ou chave da API no ambiente
@@ -491,13 +491,28 @@ export function infoIA() {
   const g = escolha(), A = adaptador(g.ia), v = versaoIA(g.ia);
   const ias = Object.fromEntries(IAS.map((id) => { const x = ADAPTADORES[id], vi = versaoIA(id);
     return [id, { nome: x.nome, curto: x.curto, empresa: x.empresa, instalado: vi.ok, versao: vi.versao, soDesktop: id === 'claude' && !vi.ok && temClaudeDesktop(), conta: x.conta, instalar: x.instalar, entrar: comandoEntrar(id) }]; }));
-  return { ia: g.ia, nome: A.nome, curto: A.curto, instalado: v.ok, versao: v.versao, conectado: v.ok ? conectadoIA(g.ia) : null, entrar: comandoEntrar(g.ia), modelos: modelosDe(g.ia), esforcos: esforcosDe(g.ia),
+  return { ia: g.ia, nome: A.nome, curto: A.curto, instalado: v.ok, versao: v.versao, conectado: v.ok ? conectadoIA(g.ia) : null, aviso: v.ok ? avisoConta(g.ia) : '', entrar: comandoEntrar(g.ia), modelos: modelosDe(g.ia), esforcos: esforcosDe(g.ia),
     esforcoSuportado: v.ok && Object.keys(A.esforcos).length > 1 && A.esforcoOk(), ias, escolha: g };
+}
+
+// O Google desligou o Gemini CLI para conta pessoal (grátis, AI Pro e Ultra) em 18/06/2026. Conta de empresa (Code Assist Standard/Enterprise) e chave da
+// API paga continuam. A tela não tem como saber se a conta do Google é de empresa: avisa e deixa usar.
+const GEMINI_SEM_PESSOAL = 'This client is no longer supported for Gemini Code Assist for individuals';
+/** aviso para quem escolhe esta IA com uma conta que ela pode não aceitar; '' = nada a avisar */
+export function avisoConta(ia) {
+  if (ia !== 'gemini') return '';
+  const pasta = path.join(os.homedir(), '.gemini');
+  let tipo = ''; try { tipo = JSON.parse(fs.readFileSync(path.join(pasta, 'settings.json'), 'utf8')).security?.auth?.selectedType || ''; } catch {}
+  // a forma de entrar escolhida dentro do Gemini CLI vale mais do que a chave guardada
+  const conta = tipo ? tipo === 'oauth-personal' : fs.existsSync(path.join(pasta, 'oauth_creds.json')) && !temChaveGemini() && !process.env.GEMINI_API_KEY;
+  return conta ? traduzirErroIA('gemini', GEMINI_SEM_PESSOAL) : '';
 }
 
 /** erro do programa → frase para o usuário */
 export function traduzirErroIA(ia, txt) {
   const A = adaptador(ia), t = String(txt || '');
+  if (/no longer supported for Gemini Code Assist for individuals/i.test(t))
+    return 'O Google não aceita mais conta Google pessoal no Gemini CLI, nem com os planos AI Pro e Ultra. Use o Antigravity, que entra com a mesma conta: abra o menu "Assistentes de IA" e escolha ele. O Gemini CLI continua só para conta de empresa ou chave paga da API.';
   // Antigravity grátis: o Google pede para confirmar a conta (telefone/idade) antes de liberar o plano pessoal
   if (/verification is required|verify your account/i.test(t))
     return `O Google pediu para confirmar a sua conta antes de liberar o ${A.nome}. Abra um terminal, digite  ${comandoEntrar(ia)} , abra o link de confirmação que aparecer (ou entre em myaccount.google.com), confirme e rode o comando de novo. Se não der, use outra conta Google pessoal.`;

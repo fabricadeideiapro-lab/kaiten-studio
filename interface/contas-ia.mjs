@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { IAS, adaptador, conferirIA, esquecerIA, somarPastasIA, escolha, pararIA, rodarIA, traduzirErroIA, usarChaveGemini, temChaveGemini, temClaudeDesktop } from './ias.mjs';
+import { IAS, adaptador, conferirIA, esquecerIA, somarPastasIA, escolha, pararIA, rodarIA, traduzirErroIA, avisoConta, usarChaveGemini, temChaveGemini, temClaudeDesktop } from './ias.mjs';
 import { criarCofre } from './youtube/cofre.mjs';
 import { PASTA_APP } from './janela.mjs';
 
@@ -20,7 +20,7 @@ const PLANO = {
   claude: 'Precisa do plano Claude Pro ou Max.',
   codex: 'Precisa de um plano do ChatGPT (Plus, Pro ou Business).',
   antigravity: 'Tem plano grátis com limite semanal: basta uma conta Google pessoal.',
-  gemini: 'Usa uma chave da API do Gemini, criada de graça no Google AI Studio (poucos pedidos por dia).',
+  gemini: 'Usa uma chave paga da API do Gemini ou uma conta Google de empresa. Conta Google pessoal não funciona mais.',
 };
 const limparTexto = (t) => String(t).replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '').replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
 
@@ -47,7 +47,7 @@ export function criarContasIA({ lerCorpo, json, sessaoOk, trabalhoRodando, log =
     return { escolhida: atual, conferindo: !!conferindo, ias: IAS.map((id) => {
       const A = adaptador(id), s = situacao.get(id) || {};
       return { id, nome: A.nome, empresa: A.empresa, conta: A.conta, plano: PLANO[id], emTeste: !!A.emTeste, porChave: !!A.porChave, temChave: id === 'gemini' && temChaveGemini(),
-        podeSair: !!A.sair, temCodigo: !!A.entrarComCodigo, instalado: !!s.instalado, soDesktop: id === 'claude' && !s.instalado && temClaudeDesktop(), versao: s.versao || '', conectado: s.conectado ?? null, escolhida: id === atual, tarefa: publica(tarefas.get(id)) };
+        podeSair: !!A.sair, temCodigo: !!A.entrarComCodigo, instalado: !!s.instalado, soDesktop: id === 'claude' && !s.instalado && temClaudeDesktop(), versao: s.versao || '', conectado: s.conectado ?? null, aviso: s.instalado ? avisoConta(id) : '', escolhida: id === atual, tarefa: publica(tarefas.get(id)) };
     }) };
   }
   async function reconferir(id) { somarPastasIA(); esquecerIA(id); const s = await conferirIA(id); situacao.set(id, s); return s; }

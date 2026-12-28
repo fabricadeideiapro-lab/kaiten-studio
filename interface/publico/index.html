@@ -5868,7 +5868,7 @@ async function montarModelos() {
   $$('.tit-esforco').forEach(t => { t.textContent = `Esforço do ${curto}`; });
   // não instalada, ou instalada mas sem a conta conectada (conectado === false; null = não dá para saber)
   const avisoIA = !INFO_CLAUDE ? '' : !INFO_CLAUDE.instalado ? textoSemIA(INFO_CLAUDE)
-    : INFO_CLAUDE.conectado === false ? `⚠ O ${INFO_CLAUDE.nome} não está conectado à sua conta. Clique aqui para entrar.` : '';
+    : INFO_CLAUDE.conectado === false ? `⚠ O ${INFO_CLAUDE.nome} não está conectado à sua conta. Clique aqui para entrar.` : INFO_CLAUDE.aviso ? `⚠ ${INFO_CLAUDE.aviso}` : '';
   $$('.aviso-ia').forEach(a => { a.style.display = avisoIA ? '' : 'none'; a.textContent = avisoIA; a.style.cursor = 'pointer'; a.onclick = () => irPara('ias'); });
   const semEsforco = INFO_CLAUDE && INFO_CLAUDE.instalado && INFO_CLAUDE.esforcoSuportado === false;
   // cada seletor de modelo ganha o de esforço do lado (o do menu lateral já está no HTML)
