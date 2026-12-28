@@ -11,6 +11,7 @@
 !/README.md
 !/LICENSE
 !/.github/
+!/.gitattributes
 !/CLAUDE.md
 !/AGENTS.md
 !/package.json

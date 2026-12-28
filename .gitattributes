@@ -1,0 +1,2 @@
+# .bat sempre em CRLF, gravado assim no repositorio: o git nao converte, entao o clone e o .zip do GitHub saem iguais
+*.bat -text

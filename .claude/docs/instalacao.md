@@ -26,7 +26,8 @@
 - Textos da interface não falam em "navegador"/"aba"/"janela do servidor": o usuário vê uma janela de programa. Para "reiniciar",
   orientar: fechar a janela, esperar ~30 s (o servidor fecha uns 20 s depois) e abrir pelo atalho.
 - **Todo `.bat` precisa ter quebra de linha CRLF** (com LF o `cmd` quebra os comandos). Ao criar um `.bat` com a
-  ferramenta de escrever arquivo, converter depois para CRLF.
+  ferramenta de escrever arquivo, converter depois para CRLF. Ficam gravados em CRLF no repositório (`.gitattributes`: `*.bat -text`), senão o .zip do GitHub
+  sai em LF; `testes\bat.test.mjs` reprova `.bat` em LF.
 - `licencas\` tem as licenças de terceiros (`TERCEIROS.txt` = bibliotecas; `fontes\` = licença de cada fonte).
 - Conhecido: `transcrever.mjs --modelo Xenova/whisper-base` devolve 0 palavras (o `whisper-small`, padrão, funciona).
 
