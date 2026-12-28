@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { RAIZ, abrirPrograma, espera, lerJson, gravar } from './apoio.mjs';
 
@@ -88,15 +88,34 @@ for (const modo of ['git', 'zip']) {
 }
 
 // ---------------------------------------------------------------- a versão nova não abriu: o "Abrir Kaiten Studio.bat" oferece a volta
-const RESPONDE = { skip: process.platform === 'win32' && 'no Windows a pergunta é uma caixa na tela' };
+// no Windows a pergunta é uma caixa na tela: outro processo espera ela aparecer, anota o que ela diz e aperta o botão, como uma pessoa
+const JANELAS = `Add-Type -Namespace K -Name W -MemberDefinition '[DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c,string t); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern int GetDlgItemText(IntPtr h,int id,System.Text.StringBuilder s,int n); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);'`;
+function apertar(botao, arq) {
+  const ps = `${JANELAS}
+[IO.File]::WriteAllText('${arq}.pronto', 'x')
+for ($i = 0; $i -lt 300; $i++) { $h = [K.W]::FindWindow('#32770', 'Kaiten Studio'); if ($h -ne [IntPtr]::Zero) { Start-Sleep -Milliseconds 700; $t = New-Object Text.StringBuilder 600; [void][K.W]::GetDlgItemText($h, 65535, $t, 600)
+[IO.File]::WriteAllText('${arq}', (@{ visivel = [K.W]::IsWindowVisible($h); texto = $t.ToString() } | ConvertTo-Json)); [void][K.W]::PostMessage($h, 0x111, [IntPtr]${botao}, [IntPtr]::Zero); break }; Start-Sleep -Milliseconds 200 }`;
+  return spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { windowsHide: true, stdio: 'ignore' });
+}
+async function responder(x, letra) {
+  if (process.platform !== 'win32') return x.rodarCom(letra + '\n', '--voltar', '--perguntar', '--sem-npm');
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'kaiten-caixa-')), arq = path.join(pasta, 'caixa.json'), p = apertar(letra === 's' ? 6 : 7, arq);
+  try {
+    for (let i = 0; i < 150 && !fs.existsSync(arq + '.pronto'); i++) await espera(200);
+    const r = x.rodarCom('', '--voltar', '--perguntar', '--sem-npm');
+    assert.ok(fs.existsSync(arq), 'a caixa não apareceu: ' + r.saida);
+    const c = lerJson(arq); assert.equal(c.visivel, true, 'a caixa abriu escondida');
+    return { ...r, saida: c.texto + '\n' + r.saida };
+  } finally { p.kill(); fs.rmSync(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
+}
 for (const modo of ['git', 'zip']) {
   const atualizada = (t) => { const x = instalacao(t, modo); x.commitar('segunda', '1.1.0'); x.publicar('v1.1.0'); x.rodar('--agora', '--sem-npm'); assert.equal(x.programa(), 'segunda'); return x; };
-  test(`${modo}: não abriu depois de atualizar: pergunta e, com o sim, volta`, RESPONDE, (t) => {
-    const x = atualizada(t), r = x.rodarCom('s\n', '--voltar', '--perguntar', '--sem-npm');
+  test(`${modo}: não abriu depois de atualizar: pergunta e, com o sim, volta`, async (t) => {
+    const x = atualizada(t), r = await responder(x, 's');
     assert.match(r.saida, /1\.1\.0 não abriu.*1\.0\.0/s); assert.equal(x.programa(), 'primeira', r.saida);
   });
-  test(`${modo}: não abriu depois de atualizar: com o não, nada muda`, RESPONDE, (t) => {
-    const x = atualizada(t), r = x.rodarCom('n\n', '--voltar', '--perguntar', '--sem-npm');
+  test(`${modo}: não abriu depois de atualizar: com o não, nada muda`, async (t) => {
+    const x = atualizada(t), r = await responder(x, 'n');
     assert.match(r.saida, /não abriu/); assert.equal(r.codigo, 1); assert.equal(x.programa(), 'segunda');
   });
   test(`${modo}: a versão nova já abriu uma vez: a falha é outra e a volta não é oferecida`, (t) => {
