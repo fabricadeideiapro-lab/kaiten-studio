@@ -172,7 +172,7 @@ main::before {
   color: var(--texto);
 }
 .ks-marca-txt small {
-  font-size: 9.5px;
+  font-size: var(--letra-pp);
   font-weight: 700;
   letter-spacing: 0.24em;
   color: var(--verde);
@@ -236,7 +236,7 @@ kbd {
   font: 600 var(--letra-pp)/1 "JetBrains Mono", Consolas, monospace;
   color: var(--texto-2);
   padding: 3px 6px;
-  border-radius: 5px;
+  border-radius: var(--canto-p);
   background: var(--painel);
   border: 1px solid var(--linha-forte);
   border-bottom-width: 2px;
@@ -312,7 +312,7 @@ kbd {
 .menu-item .novo {
   background: var(--verde);
   color: #FFFFFF;
-  font-size: 9px;
+  font-size: var(--letra-pp);
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 99px;
@@ -402,7 +402,7 @@ body.menu-mini .lateral-rodape { justify-content: center; font-size: 0; }
 /* ---------- Telas & Títulos Editoriais ---------- */
 .tela { padding: 36px 46px 96px; max-width: 1560px; }
 h1 {
-  font-size: 32px;
+  font-size: var(--letra-gg);
   font-weight: 800;
   letter-spacing: -.028em;
   line-height: 1.15;
@@ -413,7 +413,7 @@ h1 em {
   font-family: "Instrument Serif", Georgia, serif;
   font-style: italic;
   font-weight: 400;
-  font-size: 1.14em;
+  font-size: 1em;
   letter-spacing: -.01em;
   color: var(--verde);
 }
