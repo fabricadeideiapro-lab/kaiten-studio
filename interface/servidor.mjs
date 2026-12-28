@@ -1253,14 +1253,14 @@ const servidor = http.createServer(async (req, res) => {
 
     // ---------- "Editar agora": o Claude Code edita o vídeo ----------
     // GET /api/claude — a IA escolhida (Claude Code, Codex, Antigravity, Gemini CLI), as instaladas e os modelos/esforços dela (interface\ias.mjs)
-    if (rota === '/api/claude' && req.method === 'GET') return json(res, 200, infoIA());
+    if (rota === '/api/claude' && req.method === 'GET') return json(res, 200, await infoIA());
     // GET /api/ia/uso — mostrador: quanto sobra da conta da IA escolhida (se ela informa)
     if (rota === '/api/ia/uso' && req.method === 'GET') return json(res, 200, await usoIA());
     // POST /api/claude/escolha { ia?, modelo?, esforco? } — IA, modelo e esforço que valem para TUDO que o app pede à IA
     if (rota === '/api/claude/escolha' && req.method === 'POST') {
       let d = {}; try { d = JSON.parse((await lerCorpo(req, 10_000)) || '{}'); } catch {}
       salvarEscolhaClaude(d);
-      return json(res, 200, infoIA());
+      return json(res, 200, await infoIA());
     }
     if (await aoVivo.rotas(req, res, rota, { json, lerCorpo, slug })) return;
     if (await revisao.rotas(req, res, rota, { json, lerCorpo, slug })) return;

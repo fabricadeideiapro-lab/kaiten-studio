@@ -99,11 +99,11 @@ function* tentativasVersao(A) {
 }
 /** computador lento ou antivírus conferindo: o programa existe, só não respondeu a tempo = instalado (pergunta de novo em 1 min) */
 const juntarVersao = (r, demorou) => (r.ok && r.saida ? r : demorou ? { ok: true, saida: '', lento: true } : { ok: false, saida: '' });
+const versaoVale = (id) => { const c = cacheVersao.get(id); return !!c && Date.now() - c.em < (c.ok && !c.lento ? 600_000 : 60_000); };
 /** a IA está instalada? (cache: 10 min se achou, 1 min se não achou) → { ok, versao } */
 export function versaoIA(id) {
   const A = ADAPTADORES[id]; if (!A) return { ok: false, versao: '' };
-  const c = cacheVersao.get(id);
-  if (c && Date.now() - c.em < (c.ok && !c.lento ? 600_000 : 60_000)) return c;
+  if (versaoVale(id)) return cacheVersao.get(id);
   let r = { ok: false, saida: '' }, demorou = false;
   for (const t of tentativasVersao(A)) { r = rodarCurto(t.cmd, t.args); demorou ||= r.demorou; if (r.ok && r.saida) { if (t.pasta) porNaFrente(t.pasta); break; } }
   return guardarVersao(id, juntarVersao(r, demorou));
@@ -116,23 +116,24 @@ function guardarVersao(id, r) {
 export const iaInstalada = (id) => versaoIA(id).ok;
 /** está conectada à conta? true / false / null (não dá para saber). Cache de 2 min (false: 20 s, para ver logo depois de entrar). */
 const cacheConta = new Map();
+const contaVale = (id) => { const c = cacheConta.get(id); return !!c && Date.now() - c.em < (c.v === false ? 20_000 : 120_000); };
 export function conectadoIA(id, { semCache = false } = {}) {
   const A = ADAPTADORES[id]; if (!A?.lerConta || !iaInstalada(id)) return null;
-  const c = cacheConta.get(id);
-  if (!semCache && c && Date.now() - c.em < (c.v === false ? 20_000 : 120_000)) return c.v;
+  if (!semCache && contaVale(id)) return cacheConta.get(id).v;
   let v = null; try { v = A.lerConta(A.statusConta ? rodarCurto(A.comando, A.statusConta) : null); } catch {}
   cacheConta.set(id, { em: Date.now(), v });
   return v;
+}
+async function conferirVersao(id) {
+  let r = { ok: false, saida: '' }, demorou = false;
+  for (const t of tentativasVersao(ADAPTADORES[id])) { r = await rodarCurtoAsync(t.cmd, t.args); demorou ||= r.demorou; if (r.ok && r.saida) { if (t.pasta) porNaFrente(t.pasta); break; } }
+  return guardarVersao(id, juntarVersao(r, demorou));
 }
 /** pergunta de novo, sem travar: instalada? conectada? → { instalado, versao, conectado } (atualiza os caches de cima) */
 export async function conferirIA(id, { soConta = false } = {}) {
   const A = ADAPTADORES[id];
   let v = cacheVersao.get(id);
-  if (!soConta || !v?.ok) {
-    let r = { ok: false, saida: '' }, demorou = false;
-    for (const t of tentativasVersao(A)) { r = await rodarCurtoAsync(t.cmd, t.args); demorou ||= r.demorou; if (r.ok && r.saida) { if (t.pasta) porNaFrente(t.pasta); break; } }
-    v = guardarVersao(id, juntarVersao(r, demorou));
-  }
+  if (!soConta || !v?.ok) v = await conferirVersao(id);
   let conectado = null;
   if (v.ok) { try { conectado = A.lerConta(A.statusConta ? await rodarCurtoAsync(A.comando, A.statusConta) : null); } catch {} cacheConta.set(id, { em: Date.now(), v: conectado }); }
   return { instalado: v.ok, versao: v.versao, conectado };
@@ -153,16 +154,12 @@ const ambiente = (ia, modo = '') => {
 };
 /** o comando que o usuário digita para entrar na conta (Claude Code antigo não tem "claude auth") */
 export const comandoEntrar = (id) => { const A = adaptador(id); return A.temEntrar && iaInstalada(id) && !A.temEntrar() ? A.entrarAntigo : A.entrar; };
+const ajudaVelha = (id, sub) => { const c = cacheAjuda.get(`${id} ${sub.join(' ')}`); return !c || (!c.ok && Date.now() - c.em > 60_000); };
+function guardarAjuda(id, sub, r) { const c = { em: Date.now(), ok: !!r.saida, texto: r.saida }; cacheAjuda.set(`${id} ${sub.join(' ')}`, c); return c; }
 /** o "--help" do programa (ou de um subcomando dele) mostra essa opção? */
 export function temOpcao(id, sub, opcao) {
   const A = ADAPTADORES[id]; if (!A) return false;
-  const chave = `${id} ${sub.join(' ')}`;
-  let c = cacheAjuda.get(chave);
-  if (!c || (!c.ok && Date.now() - c.em > 60_000)) {
-    const r = rodarCurto(A.comando, [...sub, '--help']);
-    c = { em: Date.now(), ok: !!r.saida, texto: r.saida };
-    cacheAjuda.set(chave, c);
-  }
+  const c = ajudaVelha(id, sub) ? guardarAjuda(id, sub, rodarCurto(A.comando, [...sub, '--help'])) : cacheAjuda.get(`${id} ${sub.join(' ')}`);
   return new RegExp(`(^|[\\s,])${opcao.replace(/[-]/g, '\\-')}\\b`).test(c.texto);
 }
 
@@ -251,7 +248,7 @@ const ADAPTADORES = {
     lerConta: (r) => { return /"loggedIn"\s*:\s*true/.test(r.saida) ? true : /"loggedIn"\s*:\s*false/.test(r.saida) ? false : null; },
     modelos: { '': 'Padrão da conta', fable: 'Fable', opus: 'Opus — mais caprichado', sonnet: 'Sonnet — equilíbrio', haiku: 'Haiku — mais rápido, gasta menos' },
     esforcos: { '': 'Padrão do modelo', low: 'Baixo — mais rápido, gasta menos', medium: 'Médio', high: 'Alto', xhigh: 'Muito alto', max: 'Máximo — pensa mais, demora e gasta mais' },
-    esforcoOk: () => temOpcao('claude', [], '--effort'),
+    opcaoEsforco: true, esforcoOk: () => temOpcao('claude', [], '--effort'),
     // sessao = id da conversa de uma tarefa que parou no meio (limite de uso, programa fechado...): --resume continua nela
     retoma: true,
     args(modo, { modelo, esforco, sessao }) {
@@ -303,7 +300,7 @@ const ADAPTADORES = {
     statusConta: ['login', 'status'], lerConta: (r) => r.ok, // 0 = tem credencial guardada
     sair: 'logout', atualizar: 'npm.cmd install -g @openai/codex@latest', emTeste: true,
     modelos: { '': 'Padrão da conta' },
-    modelosDoPrograma: () => listarModelos('codex', ['debug', 'models']),
+    listaModelos: ['debug', 'models'], modelosDoPrograma: () => listarModelos('codex', ['debug', 'models']),
     esforcos: { '': 'Padrão do modelo', low: 'Baixo — mais rápido, gasta menos', medium: 'Médio', high: 'Alto', xhigh: 'Muito alto' },
     esforcoOk: () => true, // vai como configuração (-c), não como opção
     args(modo, { modelo, esforco, imagens = [] }) {
@@ -349,9 +346,9 @@ const ADAPTADORES = {
     statusConta: ['login', '--status'], lerConta: (r) => r.ok, // 0 = conectado, 1 = não
     sair: 'logout', atualizar: 'agy update', entrarComCodigo: 'agy login --no-browser',
     modelos: { '': 'Padrão da conta' },
-    modelosDoPrograma: () => listarModelos('antigravity', ['models']),
+    listaModelos: ['models'], modelosDoPrograma: () => listarModelos('antigravity', ['models']),
     esforcos: { '': 'Padrão do modelo', low: 'Baixo — mais rápido, gasta menos', medium: 'Médio', high: 'Alto', xhigh: 'Muito alto', max: 'Máximo — pensa mais, demora e gasta mais' },
-    esforcoOk: () => temOpcao('antigravity', [], '--effort'),
+    opcaoEsforco: true, esforcoOk: () => temOpcao('antigravity', [], '--effort'),
     args(modo, { modelo, esforco }) {
       return ['--input-format', 'stream-json', '--output-format', 'stream-json',
         ...(modo === 'agente' ? comRegras('antigravity') : []),
@@ -427,11 +424,13 @@ export const adaptador = (id) => ADAPTADORES[id] || ADAPTADORES.claude;
 
 /** modelos que o próprio programa lista (codex debug models / agy models). Formato sem garantia: pega o que parece nome de modelo. */
 function listarModelos(id, args) {
-  const c = cacheModelos.get(id);
-  if (c && Date.now() - c.em < 600_000) return c.lista;
+  if (modelosValem(id)) return cacheModelos.get(id).lista;
+  return guardarModelos(id, iaInstalada(id) ? rodarCurto(ADAPTADORES[id].comando, args) : null);
+}
+const modelosValem = (id) => { const c = cacheModelos.get(id); return !!c && Date.now() - c.em < 600_000; };
+function guardarModelos(id, r) {
   let lista = {};
-  if (iaInstalada(id)) {
-    const r = rodarCurto(ADAPTADORES[id].comando, args);
+  if (r) {
     const nomes = new Set(), rotulos = {};
     if (r.ok) {
       try { // JSON: qualquer slug/id/model que pareça nome de modelo
@@ -486,8 +485,24 @@ export const nomeIA = () => adaptador(escolha().ia).curto;
 export const nomeModelo = (ia, m) => String(modelosDe(ia)[m] || m || 'Padrão').split(' — ')[0];
 export const nomeEsforco = (ia, e) => String(esforcosDe(ia)[e] || 'Padrão do modelo').split(' — ')[0];
 
+/** pergunta aos programas, todos de uma vez e sem travar, o que o infoIA vai ler dos caches. Uma rodada por vez para cada IA escolhida. */
+const aquecendo = new Map();
+function aquecerIA(ia) {
+  if (!aquecendo.has(ia)) aquecendo.set(ia, Promise.all(IAS.map(async (id) => {
+    const A = ADAPTADORES[id], atual = id === ia;
+    if (!versaoVale(id)) await conferirVersao(id);
+    if (!iaInstalada(id)) return;
+    await Promise.all([
+      atual && A.lerConta && !contaVale(id) && conferirIA(id, { soConta: true }),
+      (A.temEntrar || (atual && A.opcaoEsforco)) && ajudaVelha(id, []) && rodarCurtoAsync(A.comando, ['--help']).then((r) => guardarAjuda(id, [], r)),
+      atual && A.listaModelos && !modelosValem(id) && rodarCurtoAsync(A.comando, A.listaModelos).then((r) => guardarModelos(id, r)),
+    ]);
+  })).finally(() => aquecendo.delete(ia)));
+  return aquecendo.get(ia);
+}
 /** tudo que a tela precisa para os seletores (GET /api/claude) */
-export function infoIA() {
+export async function infoIA() {
+  await aquecerIA(escolha().ia).catch(() => {});
   const g = escolha(), A = adaptador(g.ia), v = versaoIA(g.ia);
   const ias = Object.fromEntries(IAS.map((id) => { const x = ADAPTADORES[id], vi = versaoIA(id);
     return [id, { nome: x.nome, curto: x.curto, empresa: x.empresa, instalado: vi.ok, versao: vi.versao, soDesktop: id === 'claude' && !vi.ok && temClaudeDesktop(), conta: x.conta, instalar: x.instalar, entrar: comandoEntrar(id) }]; }));
@@ -544,10 +559,12 @@ function guardarLimites(ia, janelas) {
 }
 // Quanto sobra da conta a qualquer hora, sem gastar nada. Cache de 2 min; uma busca por vez para cada IA.
 const cacheCota = new Map(), buscando = new Map();
-function contaAgora(ia) {
-  if (!['claude', 'antigravity'].includes(ia) || !iaInstalada(ia)) return Promise.resolve(null);
+async function contaAgora(ia) {
+  if (!['claude', 'antigravity'].includes(ia)) return null;
+  if (!versaoVale(ia)) await conferirVersao(ia);
+  if (!iaInstalada(ia)) return null;
   const c = cacheCota.get(ia); if (c && Date.now() - c.em < 120_000) return Promise.resolve(c.v);
-  if (!buscando.has(ia)) buscando.set(ia, (ia === 'claude' ? usoClaudeAgora() : Promise.resolve(usoAntigravityAgora())).then((janelas) => {
+  if (!buscando.has(ia)) buscando.set(ia, (ia === 'claude' ? usoClaudeAgora() : usoAntigravityAgora()).then((janelas) => {
     let v = null;
     if (janelas?.length) { guardarLimites(ia, janelas); v = cacheCota.get(ia).v; }
     else cacheCota.set(ia, { em: Date.now(), v: null });
@@ -555,8 +572,8 @@ function contaAgora(ia) {
   }).catch(() => null).finally(() => buscando.delete(ia)));
   return buscando.get(ia);
 }
-function usoAntigravityAgora() {
-  const r = rodarCurto('agy', ['usage', '--json']);
+async function usoAntigravityAgora() {
+  const r = await rodarCurtoAsync('agy', ['usage', '--json']);
   try {
     const grupos = JSON.parse(r.stdout).command?.data?.groups || [];
     return grupos.flatMap((g) => (g.buckets || []).map((b) => ({ id: `${g.name}|${b.id}`,
