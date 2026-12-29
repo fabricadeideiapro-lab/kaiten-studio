@@ -148,7 +148,8 @@ test('Meus vídeos: quando a lista não abre, a tela avisa, guarda a lista que t
   if (!tela) return t.skip('sem Edge/Chrome');
   const { pag, erros } = tela, antes = erros.length;
   const cartoes = () => pag.$$eval('#grade .cartao', (cs) => cs.length), aviso = () => pag.$eval('#grade', (g) => g.textContent);
-  const numeroDoMenu = () => pag.$eval('#contador', (c) => [c.textContent, getComputedStyle(c).display !== 'none']); // [o que está escrito, se aparece]
+  const numeroDoMenu = () => pag.$eval('#contador', (c) => { const e = getComputedStyle(c); return [c.textContent, e.display !== 'none' && e.visibility !== 'hidden']; }); // [o que está escrito, se aparece]
+  const alturaDoItem = () => pag.$eval('.menu-item[data-tela="lista"]', (b) => b.getBoundingClientRect().height); // o item "Meus vídeos" do menu
   const guardados = () => pag.evaluate(() => Array.isArray(PROJETOS) && PROJETOS.length);
   const opcoes = (s) => pag.$$eval(s + ' option', (os) => os.length);
   const temAviso = () => pag.waitForFunction(() => /Não deu para abrir a lista/.test(document.querySelector('#grade').textContent));
@@ -173,6 +174,7 @@ test('Meus vídeos: quando a lista não abre, a tela avisa, guarda a lista que t
     assert.doesNotMatch(await aviso(), /servidor|navegador|\baba\b|ENOENT|scandir/i);
     assert.equal(await pag.$eval('#mv-filtros', (f) => f.classList.contains('escondido')), true);
     assert.deepEqual(await numeroDoMenu(), ['', false], 'enquanto a lista nunca abriu, o menu não mostra número (nem 0)');
+    const alturaSemNumero = await alturaDoItem();
     // o Banco de mídia pede a lista quando ainda não tem nenhuma: abre mesmo assim, sem guardar o erro no lugar dela
     await pag.evaluate(() => BM.abrir());
     assert.equal(await guardados(), 0);
@@ -182,10 +184,12 @@ test('Meus vídeos: quando a lista não abre, a tela avisa, guarda a lista que t
     modo = 'vazia';
     await pag.click('#grade .vazio .ver-tr'); await pag.waitForFunction(() => /Nenhum vídeo ainda/.test(document.querySelector('#grade').textContent));
     assert.deepEqual(await numeroDoMenu(), ['0', true]);
+    assert.equal(await alturaDoItem(), alturaSemNumero, 'o item do menu tem a mesma altura sem número e com número: o menu não pula quando o número chega');
     modo = 'normal';
     await pag.evaluate(() => carregarLista()); await pag.waitForSelector('#grade .cartao');
     assert.equal(await cartoes(), 3);
     assert.deepEqual(await numeroDoMenu(), ['3', true]);
+    assert.equal(await alturaDoItem(), alturaSemNumero);
     // 2) entrar na tela com o pedido dando erro, já com uma lista boa: o aviso aparece no lugar dos cartões
     await pag.evaluate(() => irPara('inicio'));
     modo = 'erro';
