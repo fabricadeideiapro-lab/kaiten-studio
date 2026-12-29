@@ -144,6 +144,49 @@ test('Meus vídeos: busca sem acento, filtro, ordem e miniatura', async (t) => {
   await pag.selectOption('#mv-status', 'erro'); await pag.click('#grade .ver-tr'); assert.equal((await nomes()).length, 3);
 });
 
+test('Meus vídeos: quando a lista não abre, a tela avisa, guarda a lista que tinha e volta sozinha', async (t) => {
+  if (!tela) return t.skip('sem Edge/Chrome');
+  const { pag, erros } = tela, antes = erros.length;
+  const cartoes = () => pag.$$eval('#grade .cartao', (cs) => cs.length), aviso = () => pag.$eval('#grade', (g) => g.textContent);
+  // o programa responde ao pedido da lista como responde a qualquer erro: código 500 e { erro }
+  let modo = 'erro';
+  const rota = async (r) => {
+    if (modo === 'erro') return r.fulfill({ status: 500, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ erro: "ENOENT: no such file or directory, scandir 'projetos'" }) });
+    const resp = await r.fetch(), lista = await resp.json();
+    if (modo === 'editando') lista[0].status = 'editando'; // um vídeo em andamento: a lista se atualiza sozinha a cada 3 s
+    return r.fulfill({ response: resp, json: lista });
+  };
+  await pag.evaluate(() => { for (const s of ['#mv-busca', '#mv-status', '#mv-tipo']) document.querySelector(s).value = ''; mudarFiltro(); irPara('inicio'); });
+  await pag.route('**/api/projetos', rota);
+  try {
+    // 1) entrar na tela com o pedido dando erro: o aviso aparece no lugar dos cartões
+    await pag.evaluate(() => irPara('lista'));
+    await pag.waitForFunction(() => /Não deu para abrir a lista/.test(document.querySelector('#grade').textContent));
+    assert.match(await aviso(), /Nada foi apagado por causa disso/);
+    assert.doesNotMatch(await aviso(), /servidor|navegador|\baba\b|ENOENT|scandir/i);
+    assert.equal(await cartoes(), 0);
+    assert.equal(await pag.$eval('#mv-filtros', (f) => f.classList.contains('escondido')), true);
+    assert.equal(await pag.$eval('#contador', (c) => c.textContent), '3', 'o contador do menu fica como estava');
+    assert.equal(await pag.evaluate(() => Array.isArray(PROJETOS) && PROJETOS.length), 3, 'a lista que já tinha continua guardada');
+    // 2) as outras telas que pedem a lista também não trocam a lista boa pela resposta de erro
+    await pag.evaluate(async () => { await IN.abrir(); await atualizarContador(); });
+    assert.equal(await pag.evaluate(() => Array.isArray(PROJETOS) && PROJETOS.length), 3);
+    assert.equal(await pag.$eval('#contador', (c) => c.textContent), '3');
+    // 3) "Tentar de novo" com o pedido funcionando: os cartões voltam
+    modo = 'editando';
+    await pag.click('#grade .vazio .ver-tr'); await pag.waitForSelector('#grade .cartao');
+    assert.equal(await cartoes(), 3);
+    assert.equal(await pag.$eval('#mv-filtros', (f) => f.classList.contains('escondido')), false);
+    // 4) falha passageira no meio da atualização sozinha: avisa, continua tentando e a lista volta sem ninguém clicar
+    modo = 'erro';
+    await pag.waitForFunction(() => /Não deu para abrir a lista/.test(document.querySelector('#grade').textContent));
+    modo = 'normal';
+    await pag.waitForSelector('#grade .cartao');
+    assert.equal(await cartoes(), 3);
+    assert.deepEqual(erros.slice(antes), []);
+  } finally { await pag.unroute('**/api/projetos', rota); }
+});
+
 test('rascunho: volta depois de fechar e some depois de enviar', async (t) => {
   if (!tela) return t.skip('sem Edge/Chrome');
   const { pag, erros } = tela;

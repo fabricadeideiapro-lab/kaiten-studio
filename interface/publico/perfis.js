@@ -271,7 +271,7 @@ const PF = (() => {
   async function desenharModelo() {
     const m = atual.video.modelo;
     $('#pf-modelo-txt').innerHTML = m ? `✔ Modelo: o vídeo <b>${esc(m.de.replace(/^video-/, ''))}</b> (desde ${quando(m.em)}).` : 'Ainda sem modelo. Escolha um vídeo do canal que ficou bom (ou marque ⭐ Guardar no perfil num ajuste).';
-    let vids = []; try { vids = await (await fetch('/api/projetos')).json(); } catch { }
+    let vids = []; try { vids = await buscarProjetos(); } catch { }
     $('#pf-modelo-video').innerHTML = '<option value="">Escolha um vídeo pronto…</option>' + vids.filter((x) => x.editado && x.tipo !== 'carrossel').map((x) => `<option value="${esc(x.id)}">${esc(x.titulo)}${x.perfilCanal === atual.id ? ' ⭐' : ''}</option>`).join('');
   }
   function desenharRefs() {

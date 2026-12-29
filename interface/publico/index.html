@@ -5573,7 +5573,7 @@ const NOME_FORMATO = { 'somente-video': 'Somente vídeo', 'video-narracao': 'Ví
 const ICONE_FORMATO = { tutorial: '🖥️', animado: '✨', cortes: '✂️', carrossel: '🖼️' };
 const temPecas = p => p.tipo === 'cortes' || p.tipo === 'carrossel';
 const NOME_STATUS = { revisar: 'Revisar cortes', pronto: 'Pronto', aguardando: 'Aguardando edição', enviando: 'Envio incompleto', editando: 'Editando…', 'na-fila': 'Na fila', erro: 'Parou' };
-let timerLista = null, PROJETOS = [];
+let timerLista = null, PROJETOS = [], listaFalhou = false;
 // busca, filtros e ordem de Meus vídeos (a situação, o tipo e a ordem ficam lembrados; a busca não)
 const FILTRO = { busca: '', status: '', tipo: '', ordem: 'novo' };
 try { Object.assign(FILTRO, JSON.parse(localStorage.getItem('kaiten-filtro-lista') || '{}'), { busca: '' }); } catch {}
@@ -5600,17 +5600,27 @@ function mudarFiltro() {
 function limparFiltros() { $('#mv-busca').value = $('#mv-status').value = $('#mv-tipo').value = ''; mudarFiltro(); }
 $('#mv-busca').oninput = mudarFiltro;
 for (const s of ['#mv-status', '#mv-tipo', '#mv-ordem']) $(s).onchange = mudarFiltro;
+// a lista de vídeos. Resposta de erro ({ erro }, código 500) não é lista: quem pede fica com a lista que já tinha
+async function buscarProjetos() {
+  const r = await fetch('/api/projetos'), d = await r.json();
+  if (!r.ok || !Array.isArray(d)) throw new Error(d?.erro || 'A lista dos vídeos não abriu.');
+  return d;
+}
 async function carregarLista() {
   clearTimeout(timerLista);
-  PROJETOS = await (await fetch('/api/projetos')).json();
+  try { PROJETOS = await buscarProjetos(); listaFalhou = false; } catch { listaFalhou = true; }
   desenharLista();
 }
 function desenharLista() {
   clearTimeout(timerLista);
   const lista = PROJETOS;
   $('#contador').textContent = lista.length;
-  const vistos = filtrarLista(lista);
-  trocarHtml($('#grade'), !lista.length
+  const vistos = listaFalhou ? [] : filtrarLista(lista);
+  if (listaFalhou) $('#mv-filtros').classList.add('escondido');
+  // o pedido da lista falhou: o aviso entra no lugar dos cartões. Não dá para dizer que os vídeos estão guardados (o programa não conseguiu conferir)
+  trocarHtml($('#grade'), listaFalhou
+    ? '<div class="vazio">Não deu para abrir a lista dos seus vídeos agora. Nada foi apagado por causa disso. Se continuar assim, feche o Kaiten Studio e abra de novo. <a href="#" class="ver-tr" onclick="carregarLista(); return false">Tentar de novo</a></div>'
+    : !lista.length
     ? '<div class="vazio">Nenhum vídeo ainda. Comece em <b>Editar novo vídeo</b>, <b>Vídeo tutorial</b> ou <b>Vídeo animado</b>.</div>'
     : !vistos.length ? '<div class="vazio">Nenhum vídeo com esse filtro. <a href="#" class="ver-tr" onclick="limparFiltros(); return false">Ver todos</a></div>'
     : vistos.map(p => {
@@ -5644,7 +5654,7 @@ function desenharLista() {
         <div class="cartao-fim"><div class="botoes">${acoes.join('')}</div><div class="cartao-rodape">${rodape.join('')}</div></div>
       </div>`;
     }).join(''));
-  // enquanto algum vídeo estiver sendo editado, atualiza a lista sozinha
+  // enquanto algum vídeo estiver sendo editado, atualiza a lista sozinha (se o pedido falhar, vale a última lista boa: continua tentando)
   if (lista.some(p => p.status === 'editando' || p.status === 'na-fila' || p.enviandoAgora || ['gravando', 'encerrando'].includes(p.aovivo?.status)) && naLista())
     timerLista = setTimeout(() => carregarLista().catch(() => {}), 3000);
 }
@@ -6062,7 +6072,7 @@ async function atualizarEdicao() {
   else if (e.status === 'pronto' && !ehEstilo && !ehPerfil && !proj?.editado) carregarLista().catch(() => {}); // atualiza o "Assistir"
 }
 async function atualizarContador() {
-  try { $('#contador').textContent = (await (await fetch('/api/projetos')).json()).length; } catch {}
+  try { $('#contador').textContent = (await buscarProjetos()).length; } catch {}
 }
 const textoMedido = (m) => !m ? '' : m.texto + (m.pct === null ? '…' : `: ${m.pct}%`) + (m.restante > 0 && m.pct < 100 ? ` · falta ~${minutos(m.restante)}` : '');
 const minutos = (s) => s >= 90 ? `${Math.round(s / 60)} min` : `${Math.max(10, Math.round(s / 10) * 10)} s`;
