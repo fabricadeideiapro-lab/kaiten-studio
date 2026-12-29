@@ -103,7 +103,12 @@ test('cofre DPAPI de verdade (Windows)', { skip: process.platform !== 'win32' },
   // e o teste caía sem defeito nenhum. O segredo procurado é comprido e só de letras simples: por acaso não sai nunca.
   const segredo = 'segredoCompridoSoDeLetrasSimplesParaNaoAparecerPorAcaso';
   await criarCofre({ arquivo }).gravar('k', { v: 'olá-çãé', segredo });
-  assert.ok(!fs.readFileSync(arquivo).toString('latin1').includes(segredo));
+  const gravado = fs.readFileSync(arquivo);
+  // Nem inteiro nem em pedaços: 12 letras seguidas do segredo também não saem por acaso.
+  const legivel = gravado.toString('latin1');
+  for (let i = 0; i + 12 <= segredo.length; i++) assert.ok(!legivel.includes(segredo.slice(i, i + 12)), `ficou legível no arquivo um pedaço do segredo: ${segredo.slice(i, i + 12)}`);
+  // O arquivo é mesmo do cofre do Windows: todo arquivo dele começa com estes 20 bytes. Pega o segredo só embaralhado (em base64, por exemplo).
+  assert.equal(gravado.subarray(0, 20).toString('hex'), '01000000d08c9ddf0115d1118c7a00c04fc297eb');
   const lido = await criarCofre({ arquivo }).ler('k');
   assert.equal(lido.v, 'olá-çãé');
   assert.equal(lido.segredo, segredo);
