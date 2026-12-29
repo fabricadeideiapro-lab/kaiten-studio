@@ -148,38 +148,73 @@ test('Meus vídeos: quando a lista não abre, a tela avisa, guarda a lista que t
   if (!tela) return t.skip('sem Edge/Chrome');
   const { pag, erros } = tela, antes = erros.length;
   const cartoes = () => pag.$$eval('#grade .cartao', (cs) => cs.length), aviso = () => pag.$eval('#grade', (g) => g.textContent);
+  const numeroDoMenu = () => pag.$eval('#contador', (c) => [c.textContent, getComputedStyle(c).display !== 'none']); // [o que está escrito, se aparece]
+  const guardados = () => pag.evaluate(() => Array.isArray(PROJETOS) && PROJETOS.length);
+  const opcoes = (s) => pag.$$eval(s + ' option', (os) => os.length);
+  const temAviso = () => pag.waitForFunction(() => /Não deu para abrir a lista/.test(document.querySelector('#grade').textContent));
   // o programa responde ao pedido da lista como responde a qualquer erro: código 500 e { erro }
   let modo = 'erro';
   const rota = async (r) => {
     if (modo === 'erro') return r.fulfill({ status: 500, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ erro: "ENOENT: no such file or directory, scandir 'projetos'" }) });
+    if (modo === 'vazia') return r.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: '[]' });
     const resp = await r.fetch(), lista = await resp.json();
     if (modo === 'editando') lista[0].status = 'editando'; // um vídeo em andamento: a lista se atualiza sozinha a cada 3 s
     return r.fulfill({ response: resp, json: lista });
   };
-  await pag.evaluate(() => { for (const s of ['#mv-busca', '#mv-status', '#mv-tipo']) document.querySelector(s).value = ''; mudarFiltro(); irPara('inicio'); });
+  await pag.evaluate(() => { for (const s of ['#mv-busca', '#mv-status', '#mv-tipo']) document.querySelector(s).value = ''; mudarFiltro(); });
   await pag.route('**/api/projetos', rota);
   try {
-    // 1) entrar na tela com o pedido dando erro: o aviso aparece no lugar dos cartões
-    await pag.evaluate(() => irPara('lista'));
-    await pag.waitForFunction(() => /Não deu para abrir a lista/.test(document.querySelector('#grade').textContent));
+    // 1) a primeira falha: o erro já está lá quando o programa abre, e a tela nunca teve uma lista boa
+    await pag.reload(); await pag.waitForFunction(() => window.KIT_CONFERIDO && FONTES.length);
+    await pag.evaluate(() => irPara('lista')); await temAviso();
     assert.match(await aviso(), /Nada foi apagado por causa disso/);
+    assert.match(await aviso(), /feche o Kaiten Studio, espere uns segundos e abra de novo/);
+    assert.doesNotMatch(await aviso(), /Nenhum vídeo ainda/, 'lista que não abriu não é lista vazia');
+    assert.doesNotMatch(await aviso(), /servidor|navegador|\baba\b|ENOENT|scandir/i);
+    assert.equal(await pag.$eval('#mv-filtros', (f) => f.classList.contains('escondido')), true);
+    assert.deepEqual(await numeroDoMenu(), ['', false], 'enquanto a lista nunca abriu, o menu não mostra número (nem 0)');
+    // o Banco de mídia pede a lista quando ainda não tem nenhuma: abre mesmo assim, sem guardar o erro no lugar dela
+    await pag.evaluate(() => BM.abrir());
+    assert.equal(await guardados(), 0);
+    assert.equal(await pag.$eval('#bm-busca-tela', (b) => b.dataset.montada), '1');
+    assert.deepEqual(await numeroDoMenu(), ['', false]);
+    // lista que abriu e veio vazia é outra coisa: aí sim "Nenhum vídeo ainda" e o 0 no menu
+    modo = 'vazia';
+    await pag.click('#grade .vazio .ver-tr'); await pag.waitForFunction(() => /Nenhum vídeo ainda/.test(document.querySelector('#grade').textContent));
+    assert.deepEqual(await numeroDoMenu(), ['0', true]);
+    modo = 'normal';
+    await pag.evaluate(() => carregarLista()); await pag.waitForSelector('#grade .cartao');
+    assert.equal(await cartoes(), 3);
+    assert.deepEqual(await numeroDoMenu(), ['3', true]);
+    // 2) entrar na tela com o pedido dando erro, já com uma lista boa: o aviso aparece no lugar dos cartões
+    await pag.evaluate(() => irPara('inicio'));
+    modo = 'erro';
+    await pag.evaluate(() => irPara('lista')); await temAviso();
     assert.doesNotMatch(await aviso(), /servidor|navegador|\baba\b|ENOENT|scandir/i);
     assert.equal(await cartoes(), 0);
     assert.equal(await pag.$eval('#mv-filtros', (f) => f.classList.contains('escondido')), true);
-    assert.equal(await pag.$eval('#contador', (c) => c.textContent), '3', 'o contador do menu fica como estava');
-    assert.equal(await pag.evaluate(() => Array.isArray(PROJETOS) && PROJETOS.length), 3, 'a lista que já tinha continua guardada');
-    // 2) as outras telas que pedem a lista também não trocam a lista boa pela resposta de erro
+    assert.deepEqual(await numeroDoMenu(), ['3', true], 'o número do menu fica como estava');
+    assert.equal(await guardados(), 3, 'a lista que já tinha continua guardada');
+    // 3) as outras telas que pedem a lista também não trocam a lista boa pela resposta de erro, e abrem com ela
     await pag.evaluate(async () => { await IN.abrir(); await atualizarContador(); });
-    assert.equal(await pag.evaluate(() => Array.isArray(PROJETOS) && PROJETOS.length), 3);
-    assert.equal(await pag.$eval('#contador', (c) => c.textContent), '3');
-    // 3) "Tentar de novo" com o pedido funcionando: os cartões voltam
+    assert.equal(await guardados(), 3);
+    assert.deepEqual(await numeroDoMenu(), ['3', true]);
+    await pag.evaluate(() => TH.abrir()); // Thumbnail: só os vídeos que têm arquivo de vídeo
+    assert.equal(await guardados(), 3); assert.equal(await opcoes('#th-projeto'), 3);
+    await pag.evaluate(() => GR.abrir()); // Gravar narração
+    assert.equal(await guardados(), 3); assert.equal(await opcoes('#g-projeto'), 4);
+    await pag.evaluate(async () => { await GV.abrir(); GV.parar(); }); // Gerar voz
+    assert.equal(await guardados(), 3); assert.equal(await opcoes('#gv-projeto'), 4);
+    await pag.evaluate(() => abrirPecas('video-que-nao-esta-na-lista')); // cortes prontos: pede a lista quando não acha o vídeo nela
+    assert.equal(await guardados(), 3);
+    // 4) "Tentar de novo" com o pedido funcionando: os cartões voltam
     modo = 'editando';
     await pag.click('#grade .vazio .ver-tr'); await pag.waitForSelector('#grade .cartao');
     assert.equal(await cartoes(), 3);
     assert.equal(await pag.$eval('#mv-filtros', (f) => f.classList.contains('escondido')), false);
-    // 4) falha passageira no meio da atualização sozinha: avisa, continua tentando e a lista volta sem ninguém clicar
+    // 5) falha passageira no meio da atualização sozinha: avisa, continua tentando e a lista volta sem ninguém clicar
     modo = 'erro';
-    await pag.waitForFunction(() => /Não deu para abrir a lista/.test(document.querySelector('#grade').textContent));
+    await temAviso();
     modo = 'normal';
     await pag.waitForSelector('#grade .cartao');
     assert.equal(await cartoes(), 3);
