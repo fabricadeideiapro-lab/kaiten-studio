@@ -5873,7 +5873,7 @@ async function montarModelos() {
   const semEsforco = INFO_CLAUDE && INFO_CLAUDE.instalado && INFO_CLAUDE.esforcoSuportado === false;
   // cada seletor de modelo ganha o de esforço do lado (o do menu lateral já está no HTML)
   $$('.sel-modelo').forEach(s => {
-    if (s.closest('.lateral-modelo') || s.nextElementSibling?.classList.contains('sel-esforco')) return;
+    if (s.closest('.lateral-modelo') || s.parentElement.querySelector('.sel-esforco')) return;
     const e = document.createElement('select');
     e.className = s.className.replace('sel-modelo', 'sel-esforco');
     e.title = 'Esforço da IA: mais esforço = mais caprichado, mais demorado e gasta mais';

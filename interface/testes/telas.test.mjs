@@ -45,6 +45,13 @@ test('todas as telas do menu abrem sem erro, em janela grande e pequena', async 
   assert.deepEqual(erros, []); assert.deepEqual(caixas, []);
 });
 
+test('recarregar os modelos da IA não repete o seletor de esforço', async (t) => {
+  if (!tela) return t.skip('sem Edge/Chrome');
+  const linhas = await tela.pag.evaluate(async () => { for (let i = 0; i < 3; i++) await montarModelos(); return [...document.querySelectorAll('.linha-modelo')].map((l) => [l.querySelectorAll('.sel-esforco').length, l.querySelectorAll('.rot-esforco').length]); });
+  assert.ok(linhas.length > 5);
+  for (const l of linhas) assert.deepEqual(l, [1, 1]);
+});
+
 test('Início: abre primeiro, os cartões levam às telas e mostra os últimos vídeos', async (t) => {
   if (!tela) return t.skip('sem Edge/Chrome');
   const { pag, erros } = tela;

@@ -224,12 +224,13 @@ function comRegras(id) {
 }
 
 // Outras IAs não leem o CLAUDE.md nem têm a ferramenta "Skill": o pedido começa explicando onde estão as regras
-const PREAMBULO_OUTRAS = (nome) => [
+export const PREAMBULO_OUTRAS = (nome) => [
   `Você é o ${nome}, trabalhando no Kaiten Studio. As regras do projeto estão no arquivo CLAUDE.md da pasta principal (escrito para o Claude Code,`,
   'mas vale igual para você): LEIA O CLAUDE.md INTEIRO ANTES DE TUDO e siga. Onde ele ou as skills dizem "o Claude", entenda "você".',
   'SKILLS: não existe ferramenta "Skill" para você. "Use a skill X" = leia .claude\\skills\\X\\SKILL.md (e o referencia.md da mesma pasta quando ela mandar).',
   'Arquivos de área citados no CLAUDE.md (.claude\\docs\\*.md, premium\\docs\\kit.md): leia quando for mexer naquela área.',
-  'Campos, cenas e regras de cada estilo: node motor\\guia.mjs (não leia o código do motor). Fechar um vídeo: node motor\\finalizar.mjs.',
+  'Campos, cenas e regras de cada estilo: node motor\\guia.mjs. Fechar um vídeo: node motor\\finalizar.mjs.',
+  'Código do motor (pastas motor e premium\\motor): para MONTAR UM VÍDEO, não leia (é enorme e não ajuda). Para CRIAR ou AJUSTAR um estilo, uma cena ou o programa, pode ler: leia as partes de que precisar.',
   'Comandos: só "node" (os scripts do motor), um por vez: juntar com ; && | ou > é recusado. Não use git nem npm e não apague nada fora da pasta do projeto que está editando.',
   '',
 ].join('\n');

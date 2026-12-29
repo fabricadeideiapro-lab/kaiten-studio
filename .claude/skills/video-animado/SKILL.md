@@ -11,7 +11,8 @@ description: Cria um vídeo animado do ZERO no Kaiten Studio (tipo "animado") �
 
 > **Antes de escrever as cenas, rode o guia do estilo do pedido:** `node motor\guia.mjs --estilo <id>` (regras do estilo, o que ele já traz, o modelo e os
 > campos das cenas dele) e `--cena a,b,c` para os campos das outras cenas que for usar. Dúvida de volume, tempo, legenda ou como fechar o vídeo:
-> `.claude\docs\motor.md`. **Não leia o código do motor nem os guias dos outros estilos.** O `referencia.md` desta pasta é só para criar cena ou estilo e
+> `.claude\docs\motor.md`. **Para montar um vídeo, não leia o código do motor nem os guias dos outros estilos** (para criar
+> ou ajustar estilo ou cena, pode: leia os trechos de que precisar). O `referencia.md` desta pasta é só para criar cena ou estilo e
 > mexer no motor (uma parte dele: `node motor\guia.mjs --secao "NOME"`).
 
 Motor: `motor\animado.mjs` + `motor\animado.html` (desenho) + `motor\visuais.mjs` (paletas e ícones: `node motor\visuais.mjs`). Modelo completo: **`exemplos\animado\edicao.json`** (usa todos os tipos de cena).

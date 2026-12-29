@@ -28,6 +28,8 @@ export function promptEstilo(id, ajuste, temSaida, info = {}) {
     'Antes de cada etapa, escreva UMA frase curta dizendo o que vai fazer. A descrição de cada comando também em português, curta.',
     'Para comandos, use só "node" (os scripts do motor, ou node -e para pequenas tarefas como copiar um arquivo ou converter um .bat para CRLF).',
     'Siga o CLAUDE.md, a skill video-animado e o .claude\\skills\\video-animado\\referencia.md (seções "ESTILOS DE EDIÇÃO", "ESTILOS DE MOTION DESIGN" e "TRANSIÇÕES"). As regras de cada estilo ficam em .claude\\skills\\video-animado\\estilos\\<id>.md (um arquivo por estilo; veja um pronto com node motor\\guia.mjs --estilo <id>).',
+    'LER O CÓDIGO DO MOTOR FAZ PARTE DESTE TRABALHO: abra as partes de que precisar de motor\\visuais.mjs, motor\\animado.html, motor\\cenas-motion.js, motor\\tres.js e premium\\motor (os arquivos são grandes: procure pelo nome',
+    'de um estilo parecido e leia só o trecho). O "não leia o código do motor" do CLAUDE.md, das skills e dos guias vale só para MONTAR UM VÍDEO; nunca pare por causa dele, mesmo que uma tentativa anterior tenha parado por isso.',
     'Um estilo é um MOLDE: todo vídeo animado que o usuário pedir com ele vai sair desse jeito. Mudar o estilo = mudar os vídeos futuros com ele.',
   ];
   const gerarExemplo = (oQue) => [
