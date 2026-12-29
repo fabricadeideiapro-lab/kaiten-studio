@@ -99,9 +99,14 @@ test('cofre: grava cifrado, relê depois de "reiniciar"', async () => {
 });
 test('cofre DPAPI de verdade (Windows)', { skip: process.platform !== 'win32' }, async () => {
   const arquivo = path.join(TMP, 'cofre-dpapi.dat');
-  await criarCofre({ arquivo }).gravar('k', { v: 'olá-çãé' });
-  assert.ok(!fs.readFileSync(arquivo).toString('latin1').includes('ol'));
-  assert.equal((await criarCofre({ arquivo }).ler('k')).v, 'olá-çãé');
+  // O arquivo cifrado é binário e muda a cada gravação: um trecho curto (era "ol") sai nele por acaso de vez em quando
+  // e o teste caía sem defeito nenhum. O segredo procurado é comprido e só de letras simples: por acaso não sai nunca.
+  const segredo = 'segredoCompridoSoDeLetrasSimplesParaNaoAparecerPorAcaso';
+  await criarCofre({ arquivo }).gravar('k', { v: 'olá-çãé', segredo });
+  assert.ok(!fs.readFileSync(arquivo).toString('latin1').includes(segredo));
+  const lido = await criarCofre({ arquivo }).ler('k');
+  assert.equal(lido.v, 'olá-çãé');
+  assert.equal(lido.segredo, segredo);
 });
 
 /* ---------- cliente do Google (mock HTTP) ---------- */
