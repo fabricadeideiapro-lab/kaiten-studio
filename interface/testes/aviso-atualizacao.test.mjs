@@ -1,5 +1,7 @@
 // Tela Atualizações: "mudanças suas" e o botão da IA só para quem mexeu de verdade. Quando o programa não sabe, ele diz onde guardou
 // a cópia e não chama a IA. GitHub e IA DE MENTIRA (não gasta consulta nem conta de ninguém).
+// O nome do arquivo conta: os testes rodam em ordem alfabética, três arquivos de cada vez. Com um nome que o punha entre os primeiros,
+// este abria a tela junto com o andamento e o aparencia, com o navegador ainda frio, e no Windows do GitHub nenhum dos três abria em 8 s.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
