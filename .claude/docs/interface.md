@@ -167,7 +167,7 @@
   Trazer de volta: chips "↺" no fim de Estilos de vídeo (`POST /api/estilos/biblioteca/<estilo>/restaurar`). Estilo criado depois
   com o mesmo id (estilo.json mais novo que a exclusão) volta a aparecer sozinho.
   Listas que se atualizam sozinhas (Meus vídeos, Importar biblioteca) usam `trocarHtml`: só redesenham se mudou e a animação de entrada
-  dos cartões roda só na 1ª vez (senão os cartões piscam a cada 3 s). As pastas `estilo-*` não aparecem em "Meus vídeos".
+  dos cartões roda só na 1ª vez (senão os cartões piscam a cada 3 s). As pastas `estilo-*` não aparecem em "Meus vídeos". A lista de vídeos a tela pede sempre por `buscarProjetos()` (nunca `fetch('/api/projetos')` direto): resposta de erro não é lista, e a lista que a tela já tinha continua valendo (em Perfis, a escolha de vídeo-modelo fica vazia). Em Meus vídeos o aviso "Não deu para abrir a lista…" entra no lugar dos cartões, com "Tentar de novo", e os filtros somem; com vídeo em andamento a tela continua tentando sozinha a cada 3 s, sem isso, só pelo "Tentar de novo" ou entrando de novo na tela. O número ao lado de "Meus vídeos" no menu é o da última lista que abriu: enquanto nenhuma abriu, o menu não mostra número (lista que abriu vazia mostra `0`), e quando o pedido falha o número fica como estava.
 - O `editar.mjs` grava em `trabalho\saida-parcial.mp4` e só troca o `video_editado.mp4` no fim (cancelar no meio não estraga o anterior).
 - Quando o usuário pedir "edite o vídeo video-<nome>": ler o `pedido.json`, montar o `edicao.json`
   a partir do roteiro (o formato já vem escolhido no pedido — não precisa perguntar) e seguir o "Como fazer".
