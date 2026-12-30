@@ -8,8 +8,6 @@
 Você manda o vídeo (ou só o roteiro), o Kaiten Studio devolve pronto para postar:
 legenda palavra a palavra, textos que pulam, zoom, efeitos sonoros, música, cortes e thumbnail.
 
-[![Entre no Discord](https://img.shields.io/badge/Discord-entre%20na%20comunidade-5865F2?style=for-the-badge&labelColor=000000&logo=discord&logoColor=white)](https://discord.gg/kF3W2JvgEz)<br>
-**💬 Dúvidas, ajuda e novidades: [discord.gg/kF3W2JvgEz](https://discord.gg/kF3W2JvgEz)**
 
 [![Conheça o Kit Premium](https://img.shields.io/badge/Kit%20Premium-conheça%20o%20kit-0F766E?style=for-the-badge&labelColor=000000)](https://github.com/fabricadeideiapro-lab/kaiten-studio)<br>
 **⭐ 25 estilos, músicas, efeitos e modelos prontos: [kaiten-studio-web-page.pages.dev/kit](https://github.com/fabricadeideiapro-lab/kaiten-studio)**
