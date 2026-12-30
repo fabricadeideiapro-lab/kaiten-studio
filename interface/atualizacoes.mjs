@@ -5,6 +5,8 @@
 // janela, aplica, instala as bibliotecas se mudaram e abre o programa de novo.
 // Arquivos que este computador tinha mudado (estilos criados pelo usuário) → projetos\atualizacao-<id>\ e o botão
 // "Trazer minhas mudanças de volta" chama o Claude (mesmo motor do "Editar agora", prefixo atualizacao-).
+// Quando a atualização não conseguiu saber se os arquivos diferentes foram mudados aqui ("incerto"), a cópia fica guardada do mesmo
+// jeito, mas a tela não diz que a mudança é do usuário e a IA não é chamada.
 import fs from 'node:fs';
 import path from 'node:path';
 import * as AT from '../motor/atualizar.mjs';
@@ -51,6 +53,8 @@ export function criarAtualizacoes({ RAIZ, lerCorpo, json, sessaoOk, trabalhoRoda
     prefixo: 'atualizacao-', saida: 'mesclado.md', textoPronto: 'Suas mudanças voltaram!',
     prompt: (id) => promptMescla(RAIZ, id),
   });
+  // atualização feita por uma versão que ainda não anotava se sabia de quem eram as mudanças (se não der para anotar, o programa abre igual)
+  try { AT.anotarIncerteza(); } catch (e) { log(`[atualização] ${e.message}`); }
   let baixando = null; // { baixado, total, erro }
   let verificando = null;
 
@@ -73,7 +77,7 @@ export function criarAtualizacoes({ RAIZ, lerCorpo, json, sessaoOk, trabalhoRoda
     const versaoMescla = ultima?.pastaMescla && ultima.para === instalada ? (ultima.idMescla || ultima.para) : null;
     const ed = versaoMescla ? mescla.estado(versaoMescla) : null;
     const relatorio = versaoMescla ? (() => { try { return fs.readFileSync(path.join(RAIZ, ultima.pastaMescla, 'mesclado.md'), 'utf8'); } catch { return null; } })() : null;
-    return { instalada, voltar: AT.podeVoltar(RAIZ), online, preparada: AT.preparada(), baixando, ultima, mescla: versaoMescla ? { versao: versaoMescla, estado: ed, relatorio } : null };
+    return { instalada, voltar: AT.podeVoltar(RAIZ), online, preparada: AT.preparada(), baixando, ultima, mescla: versaoMescla ? { versao: versaoMescla, estado: ed, relatorio, incerto: !!ultima.incerto } : null };
   }
 
   async function tratar(req, res, url) {
@@ -106,7 +110,7 @@ export function criarAtualizacoes({ RAIZ, lerCorpo, json, sessaoOk, trabalhoRoda
         fs.mkdirSync(AT.PASTA_ATU, { recursive: true });
         const temp = path.join(AT.PASTA_ATU, 'escolhido.zip');
         fs.writeFileSync(temp, corpo);
-        try { AT.preparar({ zip: temp, origem: 'arquivo' }); }
+        try { await AT.prepararSabendo({ zip: temp, origem: 'arquivo' }); }
         catch (e) { json(res, 400, { erro: e.message }); return true; }
         finally { fs.rmSync(temp, { force: true }); }
         json(res, 200, estado()); return true;
@@ -144,7 +148,7 @@ export function criarAtualizacoes({ RAIZ, lerCorpo, json, sessaoOk, trabalhoRoda
       if (rota === '/api/atualizacao/mesclar' && req.method === 'POST') {
         const d = JSON.parse((await lerCorpo(req, 10_000)) || '{}');
         const u = AT.ultima();
-        if (!u?.pastaMescla) { json(res, 400, { erro: 'Não há mudanças para trazer de volta.' }); return true; }
+        if (!u?.pastaMescla || u.incerto) { json(res, 400, { erro: 'Não há mudanças para trazer de volta.' }); return true; } // incerto: ninguém sabe se a mudança é daqui
         try { mescla.iniciar(u.idMescla || u.para, '', String(d.modelo || '')); } catch (e) { json(res, 400, { erro: e.message }); return true; }
         json(res, 200, estado()); return true;
       }
