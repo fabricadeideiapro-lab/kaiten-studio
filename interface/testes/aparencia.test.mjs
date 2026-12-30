@@ -15,6 +15,9 @@ before(async () => {
   prog = await abrirPrograma();
   for (const [id, videos] of [['um', ['a.mp4']], ['dois', ['a.mp4', 'b.mp4']]]) for (const v of videos) video(path.join(prog.projetos, 'video-' + id, v), { seg: 1 }), gravar(path.join(prog.projetos, 'video-' + id, 'pedido.json'), { titulo: id, id, formato: 'somente-video', videos, status: 'aguardando', criadoEm: new Date().toISOString() });
   assert.equal((await api(prog, '/api/claude/escolha', { ia: 'antigravity' })).status, 200);
+  // quem já escolheu a IA já passou pelas boas-vindas. Sem esta marca elas rodam escondidas e, se a IA escolhida não está pronta neste
+  // computador e outra está (um Claude Code conectado, por exemplo), trocam a escolha sozinhas: a tela passava a falar o nome da outra
+  gravar(path.join(prog.projetos, 'boas-vindas.json'), { em: new Date().toISOString() });
   tela = await abrirTela(prog);
 });
 after(async () => { await tela?.nav.close(); await prog?.fechar(); });
