@@ -85,7 +85,7 @@ const BM = (() => {
   }
   async function abrir() {
     await carregarBancos();
-    if (typeof PROJETOS === 'undefined' || !PROJETOS.length) try { PROJETOS = await (await fetch('/api/projetos')).json(); } catch { }
+    if (typeof PROJETOS === 'undefined' || !PROJETOS.length) try { PROJETOS = await buscarProjetos(); } catch { }
     const busca = document.querySelector('#bm-busca-tela');
     const sel = busca.querySelector('[data-bm="projeto"]');
     if (!busca.dataset.montada || (sel && !sel.options.length)) { montarBusca(busca); busca.dataset.montada = '1'; }

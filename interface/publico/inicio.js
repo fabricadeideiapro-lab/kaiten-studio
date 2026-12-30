@@ -15,7 +15,7 @@ const IN = (() => {
   }
   async function abrir() {
     clearTimeout(timer);
-    try { PROJETOS = await (await fetch('/api/projetos')).json(); $('#contador').textContent = PROJETOS.length; desenhar(); } catch {}
+    try { PROJETOS = await buscarProjetos(); $('#contador').textContent = PROJETOS.length; desenhar(); } catch {}
     if (PROJETOS.some(ocupado) && $('#tela-inicio').classList.contains('ativa')) timer = setTimeout(abrir, 4000);
   }
   // pronto = assiste (ou vê os cortes/slides); em andamento = acompanha; o resto se resolve em Meus vídeos

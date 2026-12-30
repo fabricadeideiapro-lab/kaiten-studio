@@ -468,7 +468,7 @@ const KR = (() => {
 const AJUSTES_RAPIDOS = ['Começar uns segundos antes', 'Terminar um pouco depois', 'Deixar mais curto', 'Trocar o título', 'Corrigir uma palavra da legenda', 'Mais textos que pulam', 'Outra chamada no final'];
 async function abrirPecas(id) {
   let p = PROJETOS.find((x) => x.id === id);
-  if (!p) { try { PROJETOS = await (await fetch('/api/projetos')).json(); p = PROJETOS.find((x) => x.id === id); } catch {} }
+  if (!p) { try { PROJETOS = await buscarProjetos(); p = PROJETOS.find((x) => x.id === id); } catch {} }
   if (!p) return;
   const url = (a, baixar) => `/projetos/${id}/arq/${a.split('/').map(encodeURIComponent).join('/')}${baixar ? '?baixar' : `?v=${p.versao}`}`;
   const cortes = p.tipo === 'cortes';
@@ -1701,7 +1701,7 @@ const TH = (() => {
     camadaEscolhida: () => st.camadas[st.camSel] || null, camadaMudou() { listarCamadas(); escolherCamada(st.camSel); },
     guardando: () => !!esperaAnotar, // a última mudança ainda não entrou no desfazer (teste)
     async abrir(id) {
-      try { PROJETOS = await (await fetch('/api/projetos')).json(); } catch {}
+      try { PROJETOS = await buscarProjetos(); } catch {}
       MK.lista().then((ms) => { $('#th-marca-linha').classList.toggle('escondido', !ms.length); $('#th-marca').innerHTML = ms.map((m) => `<option value="${esc(m.id)}">${esc(m.nome)}${m.padrao ? ' (padrão)' : ''}</option>`).join(''); });
       const comVideo = PROJETOS.filter((p) => arquivosDo(p).length);
       $('#th-projeto').innerHTML = '<option value="">— Sem vídeo —</option>' + comVideo.map((p) => `<option value="${esc(p.id)}">${esc(p.titulo)}</option>`).join('');
@@ -1832,7 +1832,7 @@ const GR = (() => {
   };
   return {
     async abrir() {
-      try { PROJETOS = await (await fetch('/api/projetos')).json(); } catch {}
+      try { PROJETOS = await buscarProjetos(); } catch {}
       const atual = $('#g-projeto').value;
       $('#g-projeto').innerHTML = '<option value="">— escolher —</option>' + PROJETOS.map((p) => `<option value="${esc(p.id)}">${esc(p.titulo)}</option>`).join('');
       $('#g-projeto').value = atual;

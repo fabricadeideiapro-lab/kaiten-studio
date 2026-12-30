@@ -186,7 +186,7 @@ const GV = window.GV = (() => {
   return {
     async abrir() {
       carregar(); listar(); if (id) acompanhar();
-      try { PROJETOS = await (await fetch('/api/projetos')).json(); } catch {}
+      try { PROJETOS = await buscarProjetos(); } catch {}
       const atual = el('projeto').value; el('projeto').innerHTML = '<option value="">— escolher —</option>' + PROJETOS.map((p) => `<option value="${esc(p.id)}">${esc(p.titulo)}</option>`).join(''); el('projeto').value = atual;
     },
     parar() { clearTimeout(relogio); clearTimeout(acompanhar.t); pararAmostra(); el('audio').pause(); },
