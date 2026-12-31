@@ -5620,6 +5620,19 @@ async function carregarLista() {
   try { PROJETOS = await buscarProjetos(); listaFalhou = false; } catch { listaFalhou = true; }
   desenharLista();
 }
+// "Tentar de novo" do aviso: se a falha continua, o aviso sai igual e o trocarHtml não redesenha nada, então é o link que mostra que o
+// clique valeu. Ele vira "Tentando…" e fica assim um tempo que dá para ver, mesmo com a resposta vindo na hora; nesse tempo, outro clique
+// não faz outro pedido. Lista que abre troca o aviso pelos cartões assim que chega, sem esperar. A tentativa sozinha (a cada 3 s) não passa aqui.
+// "Tentando…" é mais curto: em algumas larguras de janela o aviso perderia uma linha, e a caixa encolheria e cresceria de volta. Por isso a altura fica presa.
+async function tentarLista(link) {
+  if (link.dataset.tentando) return;
+  const caixa = link.closest('.vazio');
+  caixa.style.minHeight = getComputedStyle(caixa).height;
+  link.dataset.tentando = '1'; link.textContent = 'Tentando…';
+  const deuParaVer = new Promise(ok => setTimeout(ok, 800));
+  try { await carregarLista(); }
+  finally { await deuParaVer; delete link.dataset.tentando; link.textContent = 'Tentar de novo'; caixa.style.minHeight = ''; }
+}
 function desenharLista() {
   clearTimeout(timerLista);
   const lista = PROJETOS;
@@ -5628,7 +5641,7 @@ function desenharLista() {
   if (listaFalhou) $('#mv-filtros').classList.add('escondido');
   // o pedido da lista falhou: o aviso entra no lugar dos cartões. Não dá para dizer que os vídeos estão guardados (o programa não conseguiu conferir)
   trocarHtml($('#grade'), listaFalhou
-    ? '<div class="vazio">Não deu para abrir a lista dos seus vídeos agora. Nada foi apagado por causa disso. Se continuar assim, feche o Kaiten Studio, espere uns segundos e abra de novo. <a href="#" class="ver-tr" onclick="carregarLista(); return false">Tentar de novo</a></div>'
+    ? '<div class="vazio">Não deu para abrir a lista dos seus vídeos agora. Nada foi apagado por causa disso. Se continuar assim, feche o Kaiten Studio, espere uns segundos e abra de novo. <a href="#" class="ver-tr" onclick="tentarLista(this); return false">Tentar de novo</a></div>'
     : !lista.length
     ? '<div class="vazio">Nenhum vídeo ainda. Comece em <b>Editar novo vídeo</b>, <b>Vídeo tutorial</b> ou <b>Vídeo animado</b>.</div>'
     : !vistos.length ? '<div class="vazio">Nenhum vídeo com esse filtro. <a href="#" class="ver-tr" onclick="limparFiltros(); return false">Ver todos</a></div>'

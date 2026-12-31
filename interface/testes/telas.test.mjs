@@ -226,6 +226,103 @@ test('Meus vídeos: quando a lista não abre, a tela avisa, guarda a lista que t
   } finally { await pag.unroute('**/api/projetos', rota); }
 });
 
+test('Meus vídeos: "Tentar de novo" vira "Tentando…" no clique, não repete o pedido e a tentativa sozinha não mexe no aviso', async (t) => {
+  if (!tela) return t.skip('sem Edge/Chrome');
+  const { pag, erros } = tela, antes = erros.length, LINK = '#grade .vazio .ver-tr';
+  const texto = () => pag.$eval(LINK, (a) => a.textContent), aviso = () => pag.$eval('#grade', (g) => g.textContent);
+  const temAviso = () => pag.waitForFunction(() => /Não deu para abrir a lista/.test(document.querySelector('#grade').textContent));
+  const alturaDoAviso = () => pag.$eval('#grade .vazio', (v) => v.getBoundingClientRect().height);
+  // anota, dentro da tela, cada troca do texto do link, a hora dela e a altura da caixa do aviso (o link é o mesmo enquanto o aviso não sai da tela)
+  const vigiar = () => pag.evaluate((q) => {
+    const a = document.querySelector(q); window.__sinal = []; window.__vigia?.disconnect();
+    window.__vigia = new MutationObserver(() => { if (a.textContent !== window.__sinal.at(-1)?.[0]) window.__sinal.push([a.textContent, performance.now(), a.closest('.vazio')?.getBoundingClientRect().height]); });
+    window.__vigia.observe(a, { childList: true, characterData: true, subtree: true });
+  }, LINK);
+  const sinal = () => pag.evaluate(() => window.__sinal);
+  const voltou = () => pag.waitForFunction(() => window.__sinal.length >= 2, null, { timeout: 6000 }).catch(() => {}); // sem o sinal não adianta esperar mais: quem reprova é a conferência de baixo
+  let modo = 'normal', soltar = null, chegou = null;
+  const pedidos = []; // o que o link dizia quando cada pedido da lista chegou (null = o aviso não estava na tela)
+  const rota = async (r) => {
+    pedidos.push(await texto().catch(() => null));
+    if (modo === 'segura') { chegou(); await new Promise((ok) => { soltar = ok; }); } // o pedido fica sem resposta até o teste soltar
+    if (modo === 'erro' || modo === 'segura') return r.fulfill({ status: 500, contentType: 'application/json; charset=utf-8', body: JSON.stringify({ erro: "ENOENT: no such file or directory, scandir 'projetos'" }) });
+    const resp = await r.fetch(), lista = await resp.json();
+    if (modo === 'editando') lista[0].status = 'editando'; // um vídeo em andamento: a lista se atualiza sozinha a cada 3 s
+    return r.fulfill({ response: resp, json: lista });
+  };
+  await pag.evaluate(() => { for (const s of ['#mv-busca', '#mv-status', '#mv-tipo']) document.querySelector(s).value = ''; mudarFiltro(); });
+  await pag.route('**/api/projetos', rota);
+  try {
+    // o aviso na tela, sem vídeo em andamento: daqui em diante só o clique pede a lista
+    await pag.evaluate(() => carregarLista()); // espera a resposta boa chegar: os cartões do teste anterior já estão na tela, e esperar por eles não espera nada
+    await pag.evaluate(() => irPara('inicio'));
+    modo = 'erro';
+    await pag.evaluate(() => irPara('lista')); await temAviso();
+    assert.equal(await texto(), 'Tentar de novo');
+    // "Tentando…" é mais curto que "Tentar de novo": o teste acha uma largura em que o aviso perderia uma linha com a troca e deixa a caixa nela
+    const largura = await pag.$eval('#grade .vazio', (v) => {
+      const a = v.querySelector('.ver-tr'), altura = () => v.getBoundingClientRect().height;
+      for (let w = 240; w <= 460; w++) { v.style.width = w + 'px'; const antes = altura(); a.textContent = 'Tentando…'; const muda = altura() !== antes; a.textContent = 'Tentar de novo'; if (muda) return w; }
+      v.style.width = ''; return 0;
+    });
+    assert.ok(largura, 'o teste precisa de uma largura em que a troca do texto mudaria a altura do aviso');
+    const altura = await alturaDoAviso();
+    // 1) clique com a falha continuando e a resposta vindo na hora: o link vira "Tentando…", fica um tempo que dá para ver e volta
+    await vigiar(); pedidos.length = 0;
+    await pag.click(LINK); await voltou();
+    const s = await sinal();
+    assert.deepEqual(s.map((x) => x[0]), ['Tentando…', 'Tentar de novo'], 'o clique tem que aparecer no link, mesmo com o aviso saindo igual');
+    assert.ok(s[1][1] - s[0][1] >= 700, `"Tentando…" ficou só ${Math.round(s[1][1] - s[0][1])} ms na tela: não dá para ver`);
+    const alturas = [s[0][2], s[1][2], await alturaDoAviso()]; // com "Tentando…", na volta e depois
+    assert.ok(alturas.every((h) => Math.abs(h - altura) < 0.5), `a caixa do aviso não pode encolher nem crescer com a troca do texto: tinha ${altura} px e ficou com ${alturas.join(', ')}`);
+    assert.deepEqual(pedidos, ['Tentando…'], 'um clique = um pedido, feito já com o sinal na tela');
+    assert.match(await aviso(), /Não deu para abrir a lista dos seus vídeos agora\. Nada foi apagado por causa disso\./, 'o texto do aviso não muda');
+    // 2) com o pedido ainda sem resposta, outros cliques não fazem outro pedido; a resposta de erro chega e o link volta
+    modo = 'segura'; pedidos.length = 0;
+    const naRota = new Promise((ok) => { chegou = ok; });
+    await vigiar();
+    await pag.click(LINK); await naRota;
+    assert.equal(await texto(), 'Tentando…');
+    await pag.click(LINK); await pag.click(LINK); await pag.waitForTimeout(150);
+    assert.equal(pedidos.length, 1, 'clicar de novo durante o "Tentando…" não pede a lista outra vez');
+    assert.equal(await texto(), 'Tentando…');
+    modo = 'erro'; soltar(); await voltou();
+    assert.deepEqual((await sinal()).map((x) => x[0]), ['Tentando…', 'Tentar de novo']);
+    assert.equal(pedidos.length, 1);
+    await temAviso();
+    // 3) a lista abre: o pedido sai na hora do clique e os cartões entram assim que a resposta chega, sem esperar o tempo do sinal
+    modo = 'editando';
+    await vigiar();
+    await pag.evaluate(() => {
+      performance.clearResourceTimings();
+      const g = document.querySelector('#grade');
+      window.__cartoes = new Promise((ok) => { const o = new MutationObserver(() => { if (g.querySelector('.cartao')) { o.disconnect(); ok(performance.now()); } }); o.observe(g, { childList: true }); });
+    });
+    await pag.click(LINK); await pag.waitForSelector('#grade .cartao');
+    const tempos = await pag.evaluate(async () => {
+      const pedido = performance.getEntriesByType('resource').filter((e) => e.name.endsWith('/api/projetos')).at(-1);
+      return { saiu: pedido.startTime - window.__sinal[0][1], entraram: (await window.__cartoes) - pedido.responseEnd };
+    });
+    assert.ok(tempos.saiu < 300, `o pedido só saiu ${Math.round(tempos.saiu)} ms depois do clique: não pode esperar o sinal terminar`);
+    assert.ok(tempos.entraram < 300, `os cartões só entraram ${Math.round(tempos.entraram)} ms depois da resposta: não podem esperar o sinal terminar`);
+    // 4) a tentativa sozinha (a cada 3 s, com vídeo em andamento) não mostra "Tentando…": o aviso não pisca
+    modo = 'erro';
+    await temAviso(); await vigiar(); pedidos.length = 0;
+    for (let i = 0; i < 100 && !pedidos.length; i++) await pag.waitForTimeout(100); // espera a próxima tentativa sozinha, já com o aviso na tela
+    assert.ok(pedidos.length, 'a tela tem que continuar tentando sozinha');
+    assert.deepEqual([...new Set(pedidos)], ['Tentar de novo'], 'na tentativa sozinha o link fica como está');
+    await pag.waitForTimeout(300); // dá tempo de a resposta de erro chegar à tela
+    assert.deepEqual(await sinal(), [], 'o link não pode piscar a cada tentativa sozinha');
+    modo = 'normal';
+    await pag.waitForSelector('#grade .cartao');
+    assert.equal(await pag.$$eval('#grade .cartao', (cs) => cs.length), 3);
+    assert.deepEqual(erros.slice(antes), []);
+  } finally {
+    soltar?.(); await pag.unroute('**/api/projetos', rota);
+    await pag.evaluate(() => { window.__vigia?.disconnect(); delete window.__vigia; delete window.__sinal; delete window.__cartoes; });
+  }
+});
+
 test('rascunho: volta depois de fechar e some depois de enviar', async (t) => {
   if (!tela) return t.skip('sem Edge/Chrome');
   const { pag, erros } = tela;
