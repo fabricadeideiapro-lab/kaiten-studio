@@ -923,7 +923,8 @@ As versões das bibliotecas são **fixas** de propósito: o motor é testado nel
 
 Nunca são tocados: `projetos\`, `sons\`, `cenas\`, `estilos\`, `modelos-voz\`, `premium\`, as suas fontes e marcas. Se você mudou um arquivo do programa
 (ex.: criou um estilo), a sua versão é guardada em `projetos\atualizacao-<versão>\` e o botão
-**"Trazer minhas mudanças de volta"** pede à IA para juntar as duas.
+**"Trazer minhas mudanças de volta"** pede à IA para juntar as duas. Quando o programa não consegue conferir se foi você que mudou
+o arquivo, ele guarda a cópia do mesmo jeito e diz em que pasta ela ficou, sem chamar a IA.
 
 ---
 
