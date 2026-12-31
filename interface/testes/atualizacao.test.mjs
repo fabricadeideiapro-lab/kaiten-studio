@@ -333,6 +333,41 @@ test('git: commit da pessoa que não toca no arquivo que a versão nova muda: pe
   const r = x.rodar('--zip', x.zipDoCodigo('v1.1.0')); assert.equal(x.programa(), 'segunda', r.saida); x.semAviso(r);
   assert.equal(fs.existsSync(criado) && fs.readFileSync(criado, 'utf8'), '// criado pela pessoa', 'o arquivo que a pessoa criou e gravou em commit sumiu');
 });
+test('git: depois de um "Atualizar agora", a atualização seguinte pelo .zip do código não chama de "mudança sua" o que o próprio programa trouxe', (t) => {
+  const x = emUso(t, 'git'), saiu = path.join('motor', 'sai-na-proxima.mjs');
+  fs.writeFileSync(path.join(x.origem, saiu), '// arquivo do programa que a versão seguinte tira'); x.commitar('segunda', '1.1.1'); x.publicar('v1.1.1');
+  x.semAviso(x.rodar('--agora')); // a pasta avança pelo programa; os ramos do endereço de origem continuam no commit do dia do clone
+  fs.rmSync(path.join(x.origem, saiu)); x.commitar('terceira', '1.2.0'); x.publicar('v1.2.0');
+  const r = x.rodar('--zip', x.zipDoCodigo('v1.2.0')); assert.equal(x.programa(), 'terceira', r.saida); x.semAviso(r);
+  assert.ok(!fs.existsSync(path.join(x.raiz, saiu)), 'o arquivo que saiu do programa continua na pasta');
+});
+/** a pessoa grava a mudança em commit (um arquivo do programa mudado e um arquivo criado) e envia para um repositório dela */
+function enviadoParaElaMesma(x, { soDela }) {
+  const naPasta = gitDaPessoa(x), meu = x.mexer(), criado = path.join(x.raiz, 'motor', 'estilo-da-pessoa.mjs'), dela = path.join(x.pasta, 'repositorio-da-pessoa.git');
+  assert.equal(spawnSync('git', ['init', '-q', '--bare', dela]).status, 0);
+  if (soDela) naPasta('remote', 'remove', 'origin'); // a pasta veio de uma cópia dela: o endereço oficial não está em lugar nenhum
+  naPasta('remote', 'add', soDela ? 'origin' : 'meu', dela);
+  fs.writeFileSync(criado, '// criado pela pessoa'); naPasta('add', 'programa.txt', 'motor/estilo-da-pessoa.mjs'); naPasta('commit', '-q', '-m', 'meu estilo');
+  naPasta('push', '-q', soDela ? 'origin' : 'meu', 'HEAD:refs/heads/main');
+  assert.equal(naPasta('status', '--porcelain', '--untracked-files=no'), '', 'para o "git status" não há nada mudado: está tudo em commit');
+  return { meu, ficou: () => assert.equal(fs.existsSync(criado) && fs.readFileSync(criado, 'utf8'), '// criado pela pessoa', 'o arquivo que a pessoa criou e gravou em commit sumiu') };
+}
+// o endereço oficial: nos testes é o de KAITEN_GIT_ATUALIZACAO; no programa de verdade, o que termina com o nome do repositório (com ou sem .git, maiúsculas ou não)
+for (const oficial of ['o endereço dos testes', 'o nome do repositório, como no programa de verdade'])
+  test(`git: commit enviado para um repositório da própria pessoa (um segundo endereço) continua sendo mudança dela: pelo .zip do código, cópia guardada, aviso, e o arquivo criado não some (oficial = ${oficial})`, (t) => {
+    const x = emUso(t, 'git'), { meu, ficou } = enviadoParaElaMesma(x, { soDela: false });
+    if (oficial !== 'o endereço dos testes') Object.assign(x.env, { KAITEN_GIT_ATUALIZACAO: '', KAITEN_REPO_ATUALIZACAO: `${path.basename(x.pasta)}/origem`.toUpperCase() });
+    const r = x.rodar('--zip', x.zipDoCodigo('v1.1.0')); assert.equal(x.programa(), 'segunda', r.saida); x.comAviso(r, meu); ficou();
+  });
+test('git: o único endereço da pasta é um repositório da própria pessoa: pelo .zip do código, a cópia fica guardada, ninguém afirma nada e ninguém pergunta ao GitHub', (t) => {
+  const x = emUso(t, 'git'), { meu, ficou } = enviadoParaElaMesma(x, { soDela: true }), naPasta = gitDaPessoa(x);
+  // nem uma resposta do GitHub que tenha ficado guardada para esta pasta e este commit vale (aqui ela diria que os dois arquivos são do programa)
+  gravar(path.join(x.atu, 'base-github.json'), { raiz: x.raiz, sha: naPasta('rev-parse', 'HEAD').trim(), versao: '1.0.0', exata: true, em: new Date().toISOString(),
+    arquivos: Object.fromEntries(['programa.txt', 'motor/estilo-da-pessoa.mjs'].map((a) => [a, [naPasta('hash-object', a).trim()]])) });
+  const r = x.rodar('--zip', x.zipDoCodigo('v1.1.0')); assert.equal(x.programa(), 'segunda', r.saida); x.semSaber(r, meu); ficou();
+  // na pasta clonada o git pode ter trocado o fim de linha dos arquivos (Windows): comparado com o GitHub, nada bateria e tudo viraria "mudança sua"
+  assert.deepEqual(x.consultas().filter((l) => l.includes('github')), [], 'perguntou ao GitHub numa pasta clonada');
+});
 test('git sem endereço de origem (a pessoa criou o git por cima da pasta): pelo .zip do código, o git não sabe o que é do programa e ninguém afirma nada', (t) => {
   const x = emUso(t, 'zip'), naPasta = gitDaPessoa(x); x.env.KAITEN_TESTE_SEM_INTERNET = '1';
   naPasta('init', '-q', '-b', 'main'); naPasta('add', 'programa.txt', 'package.json', 'package-lock.json', 'motor', 'interface'); naPasta('commit', '-q', '-m', 'como estava');
@@ -427,4 +462,22 @@ test('registro antigo que comparou só com os últimos commits: o aviso e o bot�
   assert.deepEqual(abrir(), { incerto: true, conferir: false, consultas: 2 });
   guardar(Object.fromEntries(Array.from({ length: 31 }, (_, i) => [`motor/velho/${i}.txt`, 'da pessoa ' + i]))); // mais do que o teto de consultas
   assert.deepEqual(abrir(), { incerto: true, conferir: false, consultas: 0 }, 'acima do teto: não pergunta');
+});
+
+// O programa anota "abriu" 3 s depois de abrir, e a pergunta ao GitHub sobre o registro antigo pode demorar mais do que isso:
+// a resposta não pode apagar o que foi anotado no meio (sem o "abriu", o "Abrir Kaiten Studio.bat" ofereceria voltar de versão).
+test('registro antigo: a resposta do GitHub não apaga o "abriu" que o programa anotou enquanto esperava', (t) => {
+  const x = emUso(t, 'zip'), f = path.join(x.atu, 'ultima.json'), pasta = 'projetos/atualizacao-1.1.0', seu = path.join(x.raiz, pasta, 'seu', 'programa.txt');
+  fs.mkdirSync(path.dirname(seu), { recursive: true }); fs.writeFileSync(seu, 'primeira\nESTILO DA PESSOA'); // o GitHub nunca teve esse conteúdo
+  gravar(f, { de: '1.0.0', para: '1.1.0', em: '2026-01-02T10:00:00.000Z', conflitos: ['programa.txt'], pastaMescla: pasta, voltar: { modo: 'zip', raiz: x.raiz, sha: null, backup: path.join(x.atu, 'backup-1.0.0-para-1.1.0') } });
+  gravar(path.join(x.atu, 'base-github.json'), { raiz: x.raiz, sha: null, exata: false, em: '2026-01-02T09:59:00.000Z', arquivos: { 'programa.txt': ['0'] } });
+  // a pergunta sai, o programa anota que abriu, e só depois a resposta chega
+  const r = spawnSync(process.execPath, ['--import', pathToFileURL(path.join(RAIZ, 'interface', 'testes', 'github-falso.mjs')).href, '--input-type=module', '-e',
+    `const AT = await import(${JSON.stringify(pathToFileURL(path.join(RAIZ, 'motor', 'atualizar.mjs')).href)}); AT.anotarIncerteza(); const resposta = AT.conferirRegistroAntigo(); AT.marcarAberta(); await resposta;`],
+  { encoding: 'utf8', windowsHide: true, env: { ...process.env, APPDATA: x.dados, KAITEN_TESTE_ORIGEM: x.origem, KAITEN_REPO_ATUALIZACAO: 'teste/kaiten-studio' } });
+  assert.equal(r.status, 0, r.stderr); const u = lerJson(f);
+  assert.equal(x.consultas().length, 1, 'a pergunta ao GitHub foi feita');
+  assert.deepEqual({ incerto: u.incerto, conferir: u.conferir }, { incerto: false, conferir: false }, 'a resposta do GitHub foi anotada');
+  assert.equal(u.abriu, true, 'a resposta do GitHub apagou o "abriu"');
+  assert.equal(u.para, '1.1.0'); assert.deepEqual(u.conflitos, ['programa.txt']);
 });

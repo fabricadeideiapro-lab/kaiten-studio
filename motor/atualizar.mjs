@@ -172,14 +172,33 @@ function baseGithub(raiz) {
   return gh.versao && gh.versao !== versaoDe(raiz) ? null : gh;
 }
 
-/**
- * pasta com git: o último commit, no caminho até o que está na pasta, que veio do endereço de origem (o que o programa publicou).
- * null = o git não tem como dizer o que é do programa (pasta sem endereço de origem, ou com uma história que não veio de lá).
- */
-function commitPublicado(raiz) {
-  const remotos = (git(raiz, ['for-each-ref', '--format=%(objectname)', 'refs/remotes'], { ok: true }) || '').split('\n').filter(Boolean);
-  return remotos.length ? git(raiz, ['merge-base', 'HEAD', ...new Set(remotos)], { ok: true })?.trim() || null : null;
+/** o endereço é o do repositório oficial do programa? (com KAITEN_GIT_ATUALIZACAO, o oficial é ele: testes) */
+function enderecoOficial(endereco) {
+  const limpo = (u) => String(u || '').trim().replace(/\\/g, '/').replace(/\.git$/i, '').replace(/\/+$/, '').toLowerCase();
+  const u = limpo(endereco), repo = REPO.toLowerCase();
+  return process.env.KAITEN_GIT_ATUALIZACAO ? u === limpo(URL_GIT) : u.endsWith('/' + repo) || u.endsWith(':' + repo);
 }
+/** os endereços (remotes) de uma pasta com git: [{ nome, oficial }]. Vazio = a pessoa criou o git por cima da pasta; null = pasta sem git */
+function enderecosGit(raiz) {
+  const lista = fs.existsSync(path.join(raiz, '.git')) ? git(raiz, ['remote', '-v'], { ok: true }) : null;
+  return lista === null ? null : lista.split('\n').map((l) => /^(\S+)\t(.+) \(fetch\)/.exec(l)).filter(Boolean).map(([, nome, endereco]) => ({ nome, oficial: enderecoOficial(endereco) }));
+}
+/**
+ * pasta com git: o último commit, no caminho até o que está na pasta, que veio do endereço oficial (o que o programa publicou).
+ * Conta os ramos desse endereço e a versão que o próprio programa buscou nele (REF_GIT): os ramos ficam parados no dia do clone, e o
+ * "Atualizar agora" só mexe no REF_GIT. Commit que só existe num endereço da pessoa não conta: é mudança dela.
+ * null = o git não tem como dizer o que é do programa (nada veio do endereço oficial, ou a história da pasta não veio de lá).
+ */
+function commitPublicado(raiz, enderecos) {
+  const oficiais = enderecos.filter((e) => e.oficial).map((e) => `refs/remotes/${e.nome}`);
+  const publicados = (git(raiz, ['for-each-ref', '--format=%(objectname)', REF_GIT, ...oficiais], { ok: true }) || '').split('\n').filter(Boolean);
+  return publicados.length ? git(raiz, ['merge-base', 'HEAD', ...new Set(publicados)], { ok: true })?.trim() || null : null;
+}
+/**
+ * pasta clonada (com git e algum endereço): só o git diz o que foi mudado nela. Comparar com o GitHub afirmaria errado, porque o git
+ * pode ter trocado o fim de linha dos arquivos (no Windows) e aí nada bate.
+ */
+const clonada = (raiz) => !!enderecosGit(raiz)?.length;
 /**
  * como os arquivos vieram na versão instalada: { caminhos, original(r, arquivo) } ou null (desconhecido).
  * Pacote .zip do vendedor → motor\arquivos.json / versoes-anteriores.json; atualizada por este programa → a cópia que ele guardou
@@ -194,14 +213,15 @@ function baseDaInstalacao(raiz, novoDir) {
     const copia = listar(arq.base);
     return { caminhos: Object.keys(copia), exata: true, original: (r, f) => !!copia[r] && hashArquivo(copia[r]) === hashArquivo(f) };
   }
-  const publicado = temGit(raiz) ? commitPublicado(raiz) : null;
+  const enderecos = enderecosGit(raiz), publicado = enderecos ? commitPublicado(raiz, enderecos) : null;
   if (publicado) { // o git diz o que foi mudado aqui (só dos arquivos da própria pasta: por isso não é "exata")
     const z = (...a) => git(raiz, ['-c', 'core.quotepath=off', ...a]).split('\0').filter(Boolean);
-    // mudado aqui = fora de commit (status) ou em commit que só existe neste computador (diferente do último commit que veio do endereço de origem)
+    // mudado aqui = fora de commit (status) ou em commit que o endereço oficial não tem (diferente do último commit que veio de lá)
     const rastreados = new Set(z('ls-files', '-z')), mudados = new Set([...z('status', '--porcelain=v1', '-z', '--untracked-files=no').map((l) => l.slice(3)),
       ...z('diff', '--name-only', '--no-renames', '-z', publicado, 'HEAD')]);
     return { caminhos: [...rastreados], exata: false, original: (r) => rastreados.has(r) && !mudados.has(r) };
   }
+  if (enderecos?.length) return null; // pasta clonada sem nada do endereço oficial: fica "não sei" (o GitHub não serve de comparação: ver clonada)
   const gh = baseGithub(raiz); // exata = um commit só (o instalado); senão, os últimos commits
   if (gh) return { caminhos: Object.keys(gh.arquivos), exata: umCommitSo(gh), original: (r, f) => (gh.arquivos[r] || []).includes(blobGit(f)),
     // sem ser um commit só, arquivo diferente pode ter vindo de outro commit do programa: só é do usuário se o GitHub disse que nunca publicou aquele conteúdo
@@ -265,6 +285,7 @@ export function preparar({ zip, pasta, raiz = RAIZ, origem = 'arquivo', forcar =
 export async function prepararSabendo(opcoes = {}) {
   const raiz = opcoes.raiz || RAIZ, denovo = (p) => preparar({ ...opcoes, zip: null, pasta: p.novoDir });
   let prep = preparar(opcoes);
+  if (prep.incerto && clonada(raiz)) return prep; // o git não soube dizer e o GitHub não serve de comparação: não gasta consulta
   if (prep.incerto && !baseVaga(raiz)) { await prepararBase(raiz); prep = denovo(prep); }
   if (prep.incerto && await conferirPublicados(raiz, prep.conflitos)) prep = denovo(prep);
   return prep;
@@ -457,7 +478,8 @@ export async function conferirRegistroAntigo() {
     if (publicado === null) return;
     if (publicado) { incerto = true; break; }
   }
-  if (ultima()?.em === u.em) gravarJson(arq.ultima, { ...u, incerto, conferir: false }); // (outra atualização no meio: o registro já é outro)
+  const agora = ultima(); // lido de novo: enquanto o GitHub respondia, o programa pode ter anotado outra coisa no registro (ex.: que abriu)
+  if (agora?.em === u.em) gravarJson(arq.ultima, { ...agora, incerto, conferir: false }); // (outra atualização no meio: o registro já é outro)
 }
 /** o conserto reinstalou as bibliotecas: o aviso da última atualização não vale mais */
 export function marcarBibliotecasOk() { const u = ultima(); if (u?.dependencias === false) gravarJson(arq.ultima, { ...u, dependencias: true }); }
@@ -532,8 +554,7 @@ export const temGit = (raiz = RAIZ) => fs.existsSync(path.join(raiz, '.git')) &&
 
 /** busca a etiqueta publicada (pelo "origin" se ele aponta para o repositório oficial; senão pelo endereço) → o commit dela */
 function buscarGit(raiz, tag) {
-  const origem = (git(raiz, ['remote', 'get-url', 'origin'], { ok: true }) || '').trim().replace(/\.git$/i, '').replace(/\/+$/, '').toLowerCase();
-  const oficial = !process.env.KAITEN_GIT_ATUALIZACAO && (origem.endsWith('/' + REPO.toLowerCase()) || origem.endsWith(':' + REPO.toLowerCase()));
+  const oficial = !process.env.KAITEN_GIT_ATUALIZACAO && enderecoOficial(git(raiz, ['remote', 'get-url', 'origin'], { ok: true }));
   git(raiz, ['fetch', '--quiet', '--no-tags', oficial ? 'origin' : URL_GIT, `+refs/tags/${tag}:${REF_GIT}`]);
   return git(raiz, ['rev-parse', `${REF_GIT}^{commit}`]).trim();
 }
