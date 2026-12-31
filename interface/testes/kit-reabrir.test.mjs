@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { abrirPrograma, abrirTela, api, espera, gravar } from './apoio.mjs';
+import { abrirPrograma, abrirTela, api, espera, gravar, video } from './apoio.mjs';
 
 // o kit de mentira chega como o instalador faz: a pasta inteira de uma vez, já com o kit.json
 function instalarKit(prog, versao) {
@@ -64,4 +64,24 @@ test('kit instalado com o programa aberto: avisa, reabre e o conteúdo aparece',
 test('reabrir pede a sessão da tela', async () => {
   const prog = await abrirPrograma();
   try { assert.equal((await api(prog, '/api/saude/reabrir', {})).status, 403); } finally { await prog.fechar(); }
+});
+
+// sem esta recusa o programa fecharia no meio de um vídeo sendo feito
+test('reabrir com trabalho rodando: recusa, explica e o programa continua aberto', async () => {
+  const prog = await abrirPrograma();
+  try {
+    const P = path.join(prog.projetos, 'video-ocupado'); // gerar cortes é trabalho de verdade e não precisa de IA
+    video(path.join(P, 'longo.mp4'), { seg: 20, tam: '480x270' });
+    gravar(path.join(P, 'pedido.json'), { titulo: 'ocupado', id: 'ocupado', tipo: 'cortes', formato: 'cortes', videos: ['longo.mp4'], revisar: true, status: 'aguardando', criadoEm: new Date().toISOString() });
+    gravar(path.join(P, 'palavras.json'), { duracao: 20, palavras: Array.from({ length: 36 }, (_, i) => ({ w: 'fala' + i, t0: i * 0.5 + 0.5, t1: i * 0.5 + 0.9 })) });
+    gravar(path.join(P, 'edicao.json'), { tipo: 'cortes', video: 'longo.mp4', cortes: [{ n: 1, titulo: 'Um', inicio: 2, fim: 8 }, { n: 2, titulo: 'Dois', inicio: 10, fim: 16 }] });
+    const sessao = (await (await fetch(prog.url)).text()).match(/name="kaiten-sessao" content="([^"]+)"/)[1];
+    const desde = (await api(prog, '/api/oficina')).d.desde;
+    assert.equal((await api(prog, '/api/projetos/ocupado/revisao/gerar', { so: [1, 2] })).d.rodando, true);
+    const r = await fetch(prog.url + '/api/saude/reabrir', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Kaiten-Sessao': sessao }, body: '{}' });
+    assert.equal(r.status, 409);
+    assert.match((await r.json()).erro, /não dá para reabrir: tem cortes sendo gerados/);
+    await espera(1500); // quando aceita, o programa fecha em 0,8 s
+    assert.equal((await api(prog, '/api/oficina')).d.desde, desde, 'o programa continua aberto, e é o mesmo');
+  } finally { await prog.fechar(); }
 });
