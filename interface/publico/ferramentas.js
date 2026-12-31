@@ -2395,7 +2395,10 @@ const AT = (() => {
         ? `Pronta para instalar: ${prep.resumo.adicionar} arquivos novos, ${prep.resumo.trocar} atualizados, ${prep.resumo.apagar} removidos.${prep.dependencias ? ' As bibliotecas mudaram: precisa de internet na hora de atualizar.' : ''}`
         : baixandoAgora ? `Baixando… ${mb(bx.baixado)}${bx.total ? ' de ' + mb(bx.total) : ''}` : bx?.erro ? '⚠ ' + bx.erro : on?.tamanho ? `Tamanho: ${mb(on.tamanho)}` : '';
       mostra('#at-conflitos', !!prep?.conflitos?.length);
-      if (prep?.conflitos?.length) $('#at-conflitos').innerHTML = `⚠ ${qtd(prep.conflitos.length, 'arquivo do programa foi mudado', 'arquivos do programa foram mudados')} neste computador (em geral, estilos que você criou). A versão nova entra e a sua fica guardada; depois é só pedir ao ${nomeIA()} para trazer suas mudanças de volta.`;
+      // incerto = o programa não conseguiu saber se foi a pessoa que mudou: guarda a cópia, mas não afirma nem oferece a IA
+      if (prep?.conflitos?.length) $('#at-conflitos').innerHTML = prep.incerto
+        ? `⚠ ${qtd(prep.conflitos.length, 'arquivo do programa está diferente', 'arquivos do programa estão diferentes')} do esperado, e não deu para conferir se foi você que mudou. A versão nova entra e a cópia de como ${prep.conflitos.length === 1 ? 'ele está' : 'eles estão'} fica guardada na pasta projetos.`
+        : `⚠ ${qtd(prep.conflitos.length, 'arquivo do programa foi mudado', 'arquivos do programa foram mudados')} neste computador (em geral, estilos que você criou). A versão nova entra e a sua fica guardada; depois é só pedir ao ${nomeIA()} para trazer suas mudanças de volta.`;
       mostra('#at-aplicar', !baixandoAgora);
       $('#at-aplicar').textContent = bx?.erro ? 'Tentar de novo' : 'Atualizar agora';
       mostra('#at-descartar', !!prep);
@@ -2411,10 +2414,13 @@ const AT = (() => {
       const m = d.mescla;
       mostra('#at-mescla', !!m);
       if (m) {
-        const e = m.estado, rodando = ['editando', 'na-fila'].includes(e?.status);
-        $('#at-mescla-aviso').textContent = e?.status === 'pronto'
+        const e = m.estado, rodando = ['editando', 'na-fila'].includes(e?.status), lista = `${u.conflitos.slice(0, 4).join(', ')}${u.conflitos.length > 4 ? '…' : ''}`;
+        $('#at-mescla-aviso').textContent = m.incerto
+          ? `${qtd(u.conflitos.length, 'arquivo do programa estava diferente', 'arquivos do programa estavam diferentes')} do esperado (${lista}), e não deu para conferir se foi você que mudou. A versão nova está instalada, e a cópia de como ${u.conflitos.length === 1 ? 'ele estava' : 'eles estavam'} ficou guardada em ${u.pastaMescla}. Se você não mudou nada no programa, não precisa fazer nada.`
+          : e?.status === 'pronto'
           ? `✔ O ${nomeIA()} trouxe suas mudanças de volta. Confira seus estilos em "Estilos de vídeo".`
-          : `${qtd(u.conflitos.length, 'arquivo tinha', 'arquivos tinham')} mudanças suas (${u.conflitos.slice(0, 4).join(', ')}${u.conflitos.length > 4 ? '…' : ''}). A versão nova está instalada; a sua ficou guardada em ${u.pastaMescla}.`;
+          : `${qtd(u.conflitos.length, 'arquivo tinha', 'arquivos tinham')} mudanças suas (${lista}). A versão nova está instalada; a sua ficou guardada em ${u.pastaMescla}.`;
+        mostra('#at-mescla .at-acoes', !m.incerto); // sem saber de quem é a mudança, a IA não é oferecida
         mostra('#at-mesclar', !rodando && e?.status !== 'pronto');
         $('#at-mesclar').textContent = e?.status === 'erro' ? '🔀 Tentar de novo' : '🔀 Trazer minhas mudanças de volta';
         mostra('#at-mesclar-parar', rodando);
