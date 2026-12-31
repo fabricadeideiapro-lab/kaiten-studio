@@ -1324,12 +1324,15 @@ const TH = (() => {
   // ---------- imagem: quadro de um vídeo ou foto ----------
   // O "seeked" pode chegar antes de o quadro existir (cópia transparente, logo depois de abrir) ou ainda com o quadro do pulo anterior:
   // quem manda é o aviso de quadro mostrado (requestVideoFrameCallback); o tempo de espera é só a reserva.
-  let esperaQuadro = 0, chegou = false;
+  // E o primeiro quadro (0 s) de um vídeo que abre depressa pode ser mostrado antes de o "loadedmetadata" mandar o vídeo para o lugar
+  // dele: até lá (posto = false) nenhum quadro vale. Sem isso o desfazer perdia o quadro escolhido, o lugar da imagem e o refazer.
+  let esperaQuadro = 0, chegou = false, posto = false;
+  const abrirVideo = (src) => { posto = false; video.src = src; };
   const prova = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
   const quadroPronto = () => { prova.clearRect(0, 0, 1, 1); prova.drawImage(video, 0, 0, 1, 1); return prova.getImageData(0, 0, 1, 1).data[3] > 0; };
   function pegarQuadro(vez = 0) {
     clearTimeout(esperaQuadro); esperaQuadro = 0;
-    if (!video.videoWidth || origem === 'fundo' || !video.getAttribute('src')) return;
+    if (!posto || !video.videoWidth || origem === 'fundo' || !video.getAttribute('src')) return;
     if (!volta?.foto && vez < 100 && !quadroPronto()) { esperaQuadro = setTimeout(() => pegarQuadro(vez + 1), 30); return; }
     if (volta && !video.seeking && Math.abs(video.currentTime - volta.t) > 0.01) volta = null; // saiu do quadro que tinha voltado
     if (volta?.foto) st.foto = volta.foto;
@@ -1344,6 +1347,7 @@ const TH = (() => {
   video.addEventListener('loadedmetadata', () => {
     $('#th-tempo').max = video.duration;
     $('#th-quadro').classList.remove('escondido');
+    posto = true;
     video.currentTime = volta && !volta.posta ? exato(volta.t) : Math.min(video.duration * 0.3, Math.max(0, video.duration - 0.1));
     $('#th-tempo').value = video.currentTime;
     montarTira();
@@ -1403,7 +1407,7 @@ const TH = (() => {
     if (!f) return;
     volta = null; st.projeto = ''; $('#th-projeto').value = '';
     $('#th-video-nome').textContent = '· ' + f.name;
-    video.src = URL.createObjectURL(f); // só aponta para o arquivo (não ocupa memória); fica valendo para o desfazer
+    abrirVideo(URL.createObjectURL(f)); // só aponta para o arquivo (não ocupa memória); fica valendo para o desfazer
   });
   const avisaQuadro = !!video.requestVideoFrameCallback;
   const ouvirQuadro = () => video.requestVideoFrameCallback(() => { chegou = true; if (!video.seeking) pegarQuadro(); ouvirQuadro(); });
@@ -1455,7 +1459,7 @@ const TH = (() => {
     if (!a || !st.projeto) return;
     volta = null; $('#th-arquivo').value = a;
     $('#th-video-nome').textContent = '';
-    video.src = `/projetos/${st.projeto}/arq/${a.split('/').map(encodeURIComponent).join('/')}`;
+    abrirVideo(`/projetos/${st.projeto}/arq/${a.split('/').map(encodeURIComponent).join('/')}`);
     mostrarMotor();
   }
   $('#th-projeto').onchange = () => escolherProjeto(v('#th-projeto'));
@@ -1573,7 +1577,7 @@ const TH = (() => {
       fundo: fundo ? r.fundo : 0, camadas: r.camadas.map((c) => ({ ...c, img: numero(c.img) })) });
     return r;
   }
-  const carregando = () => !!video.getAttribute('src') && !video.error && (video.readyState < 2 || video.seeking || !!esperaQuadro);
+  const carregando = () => !!video.getAttribute('src') && !video.error && (video.readyState < 2 || video.seeking || !!esperaQuadro || !posto);
   function anotar() { // guarda o retrato se a imagem mudou desde o último
     clearTimeout(esperaAnotar); esperaAnotar = 0;
     const r = retratar();
@@ -1605,7 +1609,7 @@ const TH = (() => {
     if (!r.src) { if (src) { video.removeAttribute('src'); video.load(); tiraVez++; } $('#th-quadro').classList.add('escondido'); }
     else {
       $('#th-quadro').classList.toggle('escondido', !['projeto', 'video'].includes(r.origem));
-      if (src !== r.src) video.src = r.src;
+      if (src !== r.src) abrirVideo(r.src);
       else if (video.readyState < 1) { /* ainda abrindo (voltas seguidas): o loadedmetadata já vai para volta.t */ }
       else if (Math.abs(video.currentTime - r.tempo) > 5e-6) { video.currentTime = exato(r.tempo); $('#th-tempo').value = r.tempo; }
       else if (!carregando()) { if (volta) volta.posta = true; if (r.quadro && !st.foto?.quadro) pegarQuadro(); }
@@ -1699,7 +1703,7 @@ const TH = (() => {
     padroes: () => Object.fromEntries(CONTROLES.map((k) => [k, $('#th-' + k).defaultValue])),
     fotoNaTela: () => (st.foto && origem !== 'fundo' && caixas.foto ? { img: fotoProcessada(), ...caixas.foto } : null), // a imagem do jeito que está aparecendo, e onde
     camadaEscolhida: () => st.camadas[st.camSel] || null, camadaMudou() { listarCamadas(); escolherCamada(st.camSel); },
-    guardando: () => !!esperaAnotar, // a última mudança ainda não entrou no desfazer (teste)
+    guardando: () => !!esperaAnotar || carregando(), // a última mudança ainda não entrou no desfazer, ou o quadro do vídeo ainda vem (teste)
     async abrir(id) {
       try { PROJETOS = await buscarProjetos(); } catch {}
       MK.lista().then((ms) => { $('#th-marca-linha').classList.toggle('escondido', !ms.length); $('#th-marca').innerHTML = ms.map((m) => `<option value="${esc(m.id)}">${esc(m.nome)}${m.padrao ? ' (padrão)' : ''}</option>`).join(''); });

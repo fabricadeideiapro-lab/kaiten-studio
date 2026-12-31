@@ -120,7 +120,10 @@ test('desfazer com imagem da IA e com a foto do motor (vídeo animado)', async (
   await pag.click('#th-formato [data-v="16x9"]'); await pag.click('#th-origem [data-v=projeto]'); await pag.selectOption('#th-projeto', { label: 'Viagem' }); const quadro = await imagem();
   await pag.evaluate(() => document.querySelector('#th-motor-ir').click()); await pag.waitForFunction(() => !document.querySelector('#th-motor-ir').disabled); const motor = await imagem();
   assert.equal(await iguais(quadro, motor), false);
-  await pag.click('#th-origem [data-v=ia]'); await mudar('#th-brilho', 80); await imagem(); await pag.click('.th-ia-item [data-a=fundo]'); await pag.waitForFunction(() => document.querySelector('.th-ia-item.sel')); const ia = await imagem();
+  // a lista de imagens já criadas: se ela não vier, o teste diz o que o programa respondeu (uma vez, no Windows, a lista ficou vazia por 8 s e não se soube por quê)
+  const lista = pag.waitForResponse((r) => r.url().endsWith('/api/imagem-ia/lista')).then(async (r) => (await r.json()).map((x) => x.nome), (e) => e.message);
+  await pag.click('#th-origem [data-v=ia]'); await mudar('#th-brilho', 80); await imagem(); assert.deepEqual(await lista, ['gato-astronauta.png'], 'a lista de imagens da IA que o programa respondeu');
+  await pag.click('.th-ia-item [data-a=fundo]'); await pag.waitForFunction(() => document.querySelector('.th-ia-item.sel')); const ia = await imagem();
   assert.equal(await base(), true);
   await pag.evaluate(() => document.activeElement.blur());
   const teclar = async (k, foto, nome) => { await pag.keyboard.press(k); await conferir(await imagem(), foto, nome); };
@@ -128,5 +131,32 @@ test('desfazer com imagem da IA e com a foto do motor (vídeo animado)', async (
   await teclar('Control+z', motor, 'volta para a foto do motor'); await teclar('Control+z', quadro, 'volta para o quadro do vídeo');
   await teclar('Control+y', motor, 'refaz a foto do motor'); await pag.keyboard.press('Control+y'); await imagem(); await teclar('Control+y', ia, 'refaz a imagem da IA');
   assert.equal(await pag.$$eval('.th-ia-item.sel', (l) => l.length), 1);
+  assert.deepEqual(erros, []);
+});
+
+test('desfazer volta ao quadro escolhido mesmo quando o vídeo mostra o primeiro quadro antes de avisar que abriu', async (t) => {
+  if (!tela) return t.skip('sem Edge/Chrome');
+  const { pag, erros } = tela;
+  await pag.click('#th-origem [data-v=projeto]'); await pag.selectOption('#th-projeto', { label: 'Viagem' }); await imagem();
+  await mudar('#th-tempo', 3); await imagem(); await mudar('#th-zoom', 1.8); const noQuadro = await imagem();
+  await pag.click('#th-origem [data-v=imagem]'); await pag.setInputFiles('#th-soltar + input', foto); const naFoto = await imagem();
+  assert.equal(await iguais(noQuadro, naFoto), false);
+  // a ordem que derruba o desfazer: o vídeo, que acabou de ser usado, abre tão depressa que o primeiro quadro (0 s) aparece antes de a
+  // tela receber o "abriu". Aqui o "abriu" fica seguro até esse quadro aparecer e mais 450 ms (passa dos 350 ms em que a tela guarda
+  // o passo no desfazer), para a ordem ser sempre essa.
+  await pag.evaluate(() => {
+    const v = document.querySelector('#th-video'); window.quadroCedo = false;
+    addEventListener('loadedmetadata', function segurar(e) {
+      if (e.target !== v || !e.isTrusted) return;
+      e.stopImmediatePropagation(); removeEventListener('loadedmetadata', segurar, true);
+      v.requestVideoFrameCallback(() => setTimeout(() => { window.quadroCedo = true; v.dispatchEvent(new Event('loadedmetadata')); }, 450));
+    }, true);
+  });
+  await pag.evaluate(() => document.activeElement.blur()); await pag.keyboard.press('Control+z');
+  await pag.waitForFunction(() => window.quadroCedo);
+  await conferir(await imagem(), noQuadro, 'desfazer não voltou para o quadro escolhido');
+  assert.equal(await pag.textContent('#th-tempo-txt'), '3.00 s');
+  assert.equal(await pag.isDisabled('#th-refazer'), false, 'desfazer não apaga o refazer');
+  await pag.keyboard.press('Control+y'); await conferir(await imagem(), naFoto, 'refaz a foto anexada');
   assert.deepEqual(erros, []);
 });

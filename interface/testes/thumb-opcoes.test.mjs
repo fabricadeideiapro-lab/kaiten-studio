@@ -107,3 +107,21 @@ test('rotas do recorte: imagem inválida, rostos e foto sem pessoa', async () =>
     const r = await mandar('pessoa', fs.readFileSync(liso)); assert.equal(r.status, 422, JSON.stringify(r.d).slice(0, 200));
   }
 });
+
+test('enquanto o quadro do vídeo não chega, a tela ainda não assentou (é por aí que os testes esperam)', async (t) => {
+  if (!tela) return t.skip('sem Edge/Chrome');
+  const { pag, erros } = tela;
+  // como no computador lento: o aviso de quadro mostrado não chega antes do "seeked", e a tela espera o quadro mais um pouco
+  await pag.evaluate(() => { const v = document.querySelector('#th-video'), nativo = v.requestVideoFrameCallback.bind(v); window.avisosGuardados = []; v.requestVideoFrameCallback = (f) => nativo(() => window.avisosGuardados.push(f)); });
+  await escolherProjeto('Minha viagem para o deserto'); // o aviso que já estava pedido sai aqui; do próximo em diante ficam guardados
+  await pag.waitForFunction(() => TH.fotoNaTela()?.img.width === 640); await pag.waitForFunction(() => !TH.guardando()); // este quadro chegou e entrou no desfazer: nada pendente
+  const r = await pag.evaluate(() => new Promise((ok) => {
+    const v = document.querySelector('#th-video'), antes = window.fotoDeAntes = TH.fotoNaTela().img, s = document.querySelector('#th-projeto');
+    v.addEventListener('seeked', () => ok({ assentou: !TH.guardando(), chegou: TH.fotoNaTela().img !== antes }), { once: true });
+    s.value = 'receita'; s.dispatchEvent(new Event('change'));
+  }));
+  assert.ok(!r.assentou || r.chegou, 'a tela disse que assentou com o quadro do vídeo ainda por chegar');
+  await pag.evaluate(() => { delete document.querySelector('#th-video').requestVideoFrameCallback; window.avisosGuardados.splice(0).forEach((f) => f()); });
+  await assentar(); assert.equal(await pag.evaluate(() => TH.fotoNaTela().img !== window.fotoDeAntes), true, 'o quadro do outro vídeo chegou');
+  assert.deepEqual(erros, []);
+});
