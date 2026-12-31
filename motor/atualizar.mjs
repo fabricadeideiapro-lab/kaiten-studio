@@ -52,6 +52,7 @@ export const PASTA_APP = path.join(process.env.APPDATA || path.join(os.homedir()
 export const PASTA_ATU = path.join(PASTA_APP, 'atualizacao');
 // de onde vem a versão nova: o repositório do GitHub (KAITEN_REPO_ATUALIZACAO troca, KAITEN_GIT_ATUALIZACAO troca o endereço do git: testes)
 export const REPO = process.env.KAITEN_REPO_ATUALIZACAO || 'fabricadeideiapro-lab/kaiten-studio';
+const TETO_CONFERIR = 30; // no máximo quantos arquivos diferentes o programa pergunta ao GitHub se já foram publicados (conferirPublicados)
 const RAMO = 'main'; // só para comparar os arquivos de quem instalou pelo .zip (prepararBaseGithub); a versão nova nunca vem daqui
 const URL_GIT = process.env.KAITEN_GIT_ATUALIZACAO || `https://github.com/${REPO}.git`;
 const REF_GIT = 'refs/kaiten/atualizacao'; // onde o fetch guarda a etiqueta da versão publicada
@@ -162,6 +163,8 @@ function temCopiaOriginal(raiz) {
   const u = lerJson(arq.ultima), v = u?.voltar;
   return !!v && v.modo === 'zip' && !u.voltou && chaveRaiz(v.raiz) === chaveRaiz(raiz) && u.para === versaoDe(raiz) && versaoDe(arq.base) === u.para;
 }
+/** o base-github.json é de um commit só, o instalado? (senão: os últimos commits e a etiqueta, ou só a etiqueta) */
+const umCommitSo = (gh) => !!gh.sha && gh.exata !== false;
 /** o que o GitHub disse sobre como os arquivos vieram (base-github.json), se vale para esta pasta e para o que está instalado nela agora */
 function baseGithub(raiz) {
   const gh = lerJson(arq.baseGithub);
@@ -170,10 +173,18 @@ function baseGithub(raiz) {
 }
 
 /**
+ * pasta com git: o último commit, no caminho até o que está na pasta, que veio do endereço de origem (o que o programa publicou).
+ * null = o git não tem como dizer o que é do programa (pasta sem endereço de origem, ou com uma história que não veio de lá).
+ */
+function commitPublicado(raiz) {
+  const remotos = (git(raiz, ['for-each-ref', '--format=%(objectname)', 'refs/remotes'], { ok: true }) || '').split('\n').filter(Boolean);
+  return remotos.length ? git(raiz, ['merge-base', 'HEAD', ...new Set(remotos)], { ok: true })?.trim() || null : null;
+}
+/**
  * como os arquivos vieram na versão instalada: { caminhos, original(r, arquivo) } ou null (desconhecido).
  * Pacote .zip do vendedor → motor\arquivos.json / versoes-anteriores.json; atualizada por este programa → a cópia que ele guardou
  * (atualizacao\base); pasta clonada → o git; instalação vinda do GitHub → base-github.json.
- * incerta = só dá para provar que um arquivo NÃO foi mexido (é igual ao da etiqueta); o diferente pode ser do usuário ou de outro commit.
+ * duvida(r, arquivo) = não dá para afirmar que a diferença daquele arquivo é do usuário (pode ser de outro commit do programa).
  */
 function baseDaInstalacao(raiz, novoDir) {
   const local = lerJson(path.join(raiz, 'motor', 'arquivos.json'))?.arquivos
@@ -183,13 +194,18 @@ function baseDaInstalacao(raiz, novoDir) {
     const copia = listar(arq.base);
     return { caminhos: Object.keys(copia), exata: true, original: (r, f) => !!copia[r] && hashArquivo(copia[r]) === hashArquivo(f) };
   }
-  if (temGit(raiz)) { // o git diz o que foi mudado aqui (só dos arquivos da própria pasta: por isso não é "exata")
+  const publicado = temGit(raiz) ? commitPublicado(raiz) : null;
+  if (publicado) { // o git diz o que foi mudado aqui (só dos arquivos da própria pasta: por isso não é "exata")
     const z = (...a) => git(raiz, ['-c', 'core.quotepath=off', ...a]).split('\0').filter(Boolean);
-    const rastreados = new Set(z('ls-files', '-z')), mudados = new Set(z('status', '--porcelain=v1', '-z', '--untracked-files=no').map((l) => l.slice(3)));
+    // mudado aqui = fora de commit (status) ou em commit que só existe neste computador (diferente do último commit que veio do endereço de origem)
+    const rastreados = new Set(z('ls-files', '-z')), mudados = new Set([...z('status', '--porcelain=v1', '-z', '--untracked-files=no').map((l) => l.slice(3)),
+      ...z('diff', '--name-only', '--no-renames', '-z', publicado, 'HEAD')]);
     return { caminhos: [...rastreados], exata: false, original: (r) => rastreados.has(r) && !mudados.has(r) };
   }
   const gh = baseGithub(raiz); // exata = um commit só (o instalado); senão, os últimos commits
-  if (gh) return { caminhos: Object.keys(gh.arquivos), exata: !!gh.sha && gh.exata !== false, incerta: !!gh.soEtiqueta, original: (r, f) => (gh.arquivos[r] || []).includes(blobGit(f)) };
+  if (gh) return { caminhos: Object.keys(gh.arquivos), exata: umCommitSo(gh), original: (r, f) => (gh.arquivos[r] || []).includes(blobGit(f)),
+    // sem ser um commit só, arquivo diferente pode ter vindo de outro commit do programa: só é do usuário se o GitHub disse que nunca publicou aquele conteúdo
+    duvida: umCommitSo(gh) ? null : (r, f) => !!gh.soEtiqueta || gh.daqui?.[r] !== blobGit(f) };
   return null;
 }
 
@@ -199,7 +215,7 @@ export function planejar(raiz, novoDir) {
   const novos = listar(novoDir);
   const base = baseDaInstalacao(raiz, novoDir);
   // incerto = sem ter como saber se o arquivo diferente foi mudado aqui: é guardado igual, mas ninguém afirma que a mudança é do usuário
-  const plano = { adicionar: [], trocar: [], conflitos: [], mesclar: [], apagar: [], mantidos: [], iguais: 0, temBase: !!base, incerto: !base || !!base.incerta };
+  const plano = { adicionar: [], trocar: [], conflitos: [], mesclar: [], apagar: [], mantidos: [], iguais: 0, temBase: !!base, incerto: !base };
   for (const [r, fNovo] of Object.entries(novos)) {
     const fLocal = path.join(raiz, r);
     if (!fs.existsSync(fLocal)) { plano.adicionar.push(r); continue; }
@@ -216,6 +232,7 @@ export function planejar(raiz, novoDir) {
     if (!fs.existsSync(fLocal)) continue;
     if (base.original(r, fLocal)) plano.apagar.push(r); else plano.mantidos.push(r);
   }
+  if (base?.duvida) plano.incerto = plano.conflitos.some((r) => base.duvida(r, path.join(raiz, r)));
   return plano;
 }
 
@@ -246,8 +263,10 @@ export function preparar({ zip, pasta, raiz = RAIZ, origem = 'arquivo', forcar =
 }
 /** prepara; se sobrar arquivo diferente sem dar para saber de quem é a mudança, busca como os arquivos vieram (GitHub) e confere de novo */
 export async function prepararSabendo(opcoes = {}) {
+  const raiz = opcoes.raiz || RAIZ, denovo = (p) => preparar({ ...opcoes, zip: null, pasta: p.novoDir });
   let prep = preparar(opcoes);
-  if (prep.incerto) { await prepararBase(opcoes.raiz || RAIZ); prep = preparar({ ...opcoes, zip: null, pasta: prep.novoDir }); }
+  if (prep.incerto && !baseVaga(raiz)) { await prepararBase(raiz); prep = denovo(prep); }
+  if (prep.incerto && await conferirPublicados(raiz, prep.conflitos)) prep = denovo(prep);
   return prep;
 }
 /** a atualização pronta para aplicar (a do GitHub sem etiqueta foi preparada do main por um programa antigo: não vale) */
@@ -404,20 +423,41 @@ function avisarGuardados(log, n, incerto, pasta) {
 }
 /**
  * O programa abriu: anota no registro da última atualização se os arquivos guardados são mesmo mudanças deste computador.
- * Quem atualiza é o programa que já estava instalado; até a 3.1.2 ele não anotava e, sem base para comparar, guardava todo arquivo
+ * Quem atualiza é o programa que já estava instalado; até a 3.1.4 ele não anotava e, sem base para comparar, guardava todo arquivo
  * diferente como "mudança sua". Dá para reconhecer esse caso pelo que ele deixou: nenhuma lista de arquivos de pacote e nenhum
  * base-github.json desta pasta, do commit de antes, gravado antes da troca (ele apagava o arquivo quando a busca falhava).
+ * Se o que ficou foi a comparação com os últimos commits (pasta baixada como .zip, sem commit anotado), o arquivo guardado pode ser de
+ * um commit mais antigo do programa: fica "não sei" e marcado (conferir) para o conferirRegistroAntigo perguntar ao GitHub.
  */
 export function anotarIncerteza() {
   const u = ultima(), v = u?.voltar;
   if (!u?.conflitos?.length || typeof u.incerto === 'boolean') return;
-  let incerto = false;
+  let incerto = false, conferir;
   if (v?.modo === 'zip' && typeof v.raiz === 'string' && typeof v.backup === 'string'
     && !['arquivos.json', 'versoes-anteriores.json'].some((n) => fs.existsSync(path.join(v.raiz, 'motor', n))) && !fs.existsSync(path.join(v.backup, 'motor', 'arquivos.json'))) {
     const gh = lerJson(arq.baseGithub);
-    incerto = !(gh?.arquivos && gh.raiz && chaveRaiz(gh.raiz) === chaveRaiz(v.raiz) && (gh.sha || null) === (v.sha || null) && Date.parse(gh.em) <= Date.parse(u.em));
+    const tinhaBase = !!(gh?.arquivos && gh.raiz && chaveRaiz(gh.raiz) === chaveRaiz(v.raiz) && (gh.sha || null) === (v.sha || null) && Date.parse(gh.em) <= Date.parse(u.em));
+    incerto = !tinhaBase || !umCommitSo(gh);
+    if (tinhaBase && incerto) conferir = true;
   }
-  gravarJson(arq.ultima, { ...u, incerto });
+  gravarJson(arq.ultima, { ...u, incerto, conferir });
+}
+/**
+ * O registro antigo marcado pelo anotarIncerteza: pergunta ao GitHub se o conteúdo de cada arquivo guardado já foi publicado.
+ * Nenhum foi = são mudanças deste computador: o aviso e o botão da IA voltam. Algum foi (ou são mais arquivos do que o teto de
+ * consultas) = fica "não sei". O GitHub não respondeu = tenta de novo na próxima vez que o programa abrir.
+ */
+export async function conferirRegistroAntigo() {
+  const u = ultima(), raiz = u?.voltar?.raiz;
+  if (u?.conferir !== true || !u.pastaMescla || typeof raiz !== 'string') return;
+  let incerto = u.conflitos.length > TETO_CONFERIR;
+  for (const r of incerto ? [] : u.conflitos) {
+    const f = path.join(raiz, u.pastaMescla, 'seu', r);
+    const publicado = fs.existsSync(f) ? await publicadoNoGithub(blobGit(f)) : true; // a cópia sumiu: não dá para afirmar nada
+    if (publicado === null) return;
+    if (publicado) { incerto = true; break; }
+  }
+  if (ultima()?.em === u.em) gravarJson(arq.ultima, { ...u, incerto, conferir: false }); // (outra atualização no meio: o registro já é outro)
 }
 /** o conserto reinstalou as bibliotecas: o aviso da última atualização não vale mais */
 export function marcarBibliotecasOk() { const u = ultima(); if (u?.dependencias === false) gravarJson(arq.ultima, { ...u, dependencias: true }); }
@@ -604,6 +644,37 @@ async function prepararBaseZip(raiz) {
     gravarJson(arq.baseGithub, { raiz, sha, versao: versaoDe(raiz), exata: !!sha, soEtiqueta: !sha, em: new Date().toISOString(), arquivos });
   } finally { fs.rmSync(temp, { force: true }); }
 }
+/** o GitHub já teve um arquivo com este conteúdo (impressão digital do git)? true, false, ou null = não deu para saber (limite de consultas, sem internet) */
+async function publicadoNoGithub(blob) {
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/git/blobs/${blob}`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Kaiten Studio' }, signal: AbortSignal.timeout(20_000) });
+    r.body?.cancel().catch(() => {}); // só a resposta interessa: o conteúdo não é baixado
+    return r.status === 200 ? true : r.status === 404 ? false : null;
+  } catch { return null; }
+}
+/** a base do GitHub desta pasta é vaga (os últimos commits e a etiqueta, sem o commit instalado)? */
+function baseVaga(raiz) { const gh = baseGithub(raiz); return !!gh && !gh.soEtiqueta && !umCommitSo(gh); }
+/**
+ * Pasta baixada como .zip, sem commit anotado: o GitHub só disse como são os arquivos nos 10 últimos commits e na etiqueta, e um arquivo
+ * diferente de todos eles pode ser de um commit mais antigo do programa (quem baixou o .zip do main entre duas versões). Pergunta ao
+ * GitHub, arquivo por arquivo, se aquele conteúdo já foi publicado: sim = é do programa; não = mudança deste computador. A resposta fica
+ * no base-github.json. Cada arquivo gasta 1 das 60 consultas por hora: acima do teto, ou se o GitHub recusar, fica sem saber.
+ * → true se alguma resposta chegou (vale planejar de novo)
+ */
+async function conferirPublicados(raiz, caminhos) {
+  const gh = baseVaga(raiz) ? baseGithub(raiz) : null;
+  const falta = gh ? caminhos.map((r) => [r, blobGit(path.join(raiz, r))]).filter(([r, b]) => gh.daqui?.[r] !== b) : [];
+  if (!falta.length || falta.length > TETO_CONFERIR) return false;
+  let respondeu = false;
+  for (const [r, b] of falta) {
+    const publicado = await publicadoNoGithub(b);
+    if (publicado === null) break;
+    if (publicado) (gh.arquivos[r] ||= []).push(b); else (gh.daqui ||= {})[r] = b;
+    respondeu = true;
+  }
+  if (respondeu) gravarJson(arq.baseGithub, gh);
+  return respondeu;
+}
 /** descobre como os arquivos desta pasta vieram do GitHub. Não conseguiu = fica sem saber (e a atualização não afirma nada) */
 export async function prepararBase(raiz = RAIZ) {
   fs.mkdirSync(PASTA_ATU, { recursive: true });
@@ -625,8 +696,12 @@ export async function baixarEPreparar(info, aoProgresso = () => {}) {
   } finally { fs.closeSync(fd); }
   if (info.sha256 && h.digest('hex') !== info.sha256) { fs.rmSync(temp, { force: true }); throw new Error('O arquivo baixado não confere (veio incompleto ou diferente). Tente de novo.'); }
   fs.renameSync(temp, destino);
-  try { return preparar({ zip: destino, origem: info.fonte === 'github' ? 'GitHub' : 'internet', github: info.fonte === 'github' ? info : null }); }
-  finally { fs.rmSync(destino, { force: true }); }
+  try {
+    const opcoes = { origem: info.fonte === 'github' ? 'GitHub' : 'internet', github: info.fonte === 'github' ? info : null };
+    let prep = preparar({ zip: destino, ...opcoes });
+    if (prep.incerto && await conferirPublicados(RAIZ, prep.conflitos)) prep = preparar({ pasta: prep.novoDir, ...opcoes });
+    return prep;
+  } finally { fs.rmSync(destino, { force: true }); }
 }
 
 // ------------------------------------------------------------------ pasta com git: avança para a versão publicada

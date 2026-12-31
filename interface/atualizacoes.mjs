@@ -54,7 +54,8 @@ export function criarAtualizacoes({ RAIZ, lerCorpo, json, sessaoOk, trabalhoRoda
     prompt: (id) => promptMescla(RAIZ, id),
   });
   // atualização feita por uma versão que ainda não anotava se sabia de quem eram as mudanças (se não der para anotar, o programa abre igual)
-  try { AT.anotarIncerteza(); } catch (e) { log(`[atualização] ${e.message}`); }
+  // (e, se ela comparou só com os últimos commits do GitHub, a pergunta sobre os arquivos guardados vai sem segurar a abertura)
+  try { AT.anotarIncerteza(); AT.conferirRegistroAntigo().catch((e) => log(`[atualização] ${e.message}`)); } catch (e) { log(`[atualização] ${e.message}`); }
   let baixando = null; // { baixado, total, erro }
   let verificando = null;
 

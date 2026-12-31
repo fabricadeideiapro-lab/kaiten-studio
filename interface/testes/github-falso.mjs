@@ -32,6 +32,7 @@ globalThis.fetch = async (endereco) => {
       const [a, b] = rota.slice(8).split('...'), l = texto('log', '--reverse', '--format=%H', `${a}..${b}`).split('\n').filter(Boolean);
       return json({ ahead_by: l.length, commits: l.map(commit) });
     }
+    if (/^git\/blobs\/[0-9a-f]{40}$/.test(rota)) { git('cat-file', '-e', rota.slice(10) + '^{blob}'); return json({ sha: rota.slice(10) }); } // não existe → cai no 404, como o de verdade
     if (rota.startsWith('git/trees/')) return json({ tree: texto('ls-tree', '-r', rota.slice(10)).split('\n').map((l) => { const [, tipo, sha, nome] = l.match(/^\S+ (\S+) (\S+)\t(.+)$/); return { path: nome, type: tipo, sha }; }) });
   } catch (e) { if (e instanceof TypeError) throw e; }
   return json({ message: 'Not Found' }, 404);

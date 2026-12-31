@@ -254,17 +254,89 @@ test('zip: atualizou três vezes e voltou uma: o que o GitHub disse lá na prime
   x.commitar('quarta', '1.3.0'); x.publicar('v1.3.0'); x.semAviso(x.rodar('--agora'));
   const v = x.rodar('--voltar', '--sem-npm'); assert.equal(x.programa(), 'terceira', v.saida); // voltou para a 1.2.0: a cópia guardada era da 1.3.0 e saiu
   assert.equal(lerJson(gh).sha, antigo.sha, 'a anotação antiga do GitHub continua lá');
+  x.env.KAITEN_TESTE_CONSULTAS = '0'; // com o GitHub recusando, o programa compara com o .zip do commit que está na pasta (se aceitasse a anotação antiga, ficaria sem saber)
   const r = x.rodar('--zip', x.zipDoCodigo('v1.3.0')); assert.equal(x.programa(), 'quarta', r.saida); x.semAviso(r);
 });
-test('zip: versão mais nova copiada por cima da pasta: o que o GitHub disse da versão antiga não vale, e o programa não afirma nada', (t) => {
+for (const mexeu of [false, true])
+  test(`zip: GitHub recusando, com o commit anotado e sem a cópia da última atualização (voltou uma versão): compara com o .zip do commit instalado (${mexeu ? 'arquivo mexido' : 'nada mexido'})`, (t) => {
+    const x = emUso(t, 'zip'); x.semAviso(x.rodar('--agora')); // 1.0.0 → 1.1.0: o commit instalado fica anotado
+    x.commitar('terceira', '1.2.0'); x.publicar('v1.2.0'); x.semAviso(x.rodar('--agora'));
+    const v = x.rodar('--voltar', '--sem-npm'); assert.equal(x.programa(), 'segunda', v.saida); // voltou para a 1.1.0: a cópia guardada saiu
+    const meu = mexeu ? x.mexer('segunda\nESTILO DA PESSOA') : null, antes = x.consultas().length; x.env.KAITEN_TESTE_CONSULTAS = '2';
+    const r = x.rodar('--agora'), c = x.consultas().slice(antes); assert.equal(x.programa(), 'terceira', r.saida);
+    assert.ok(c.some((l) => l.startsWith('RECUSADA ')), 'o GitHub de mentira não recusou nada: ' + c.join(' | '));
+    assert.equal(c.filter((l) => /codeload\.github\.com\/.+\/zip\/[0-9a-f]{40}$/.test(l)).length, 2, 'o .zip do commit instalado e o da versão nova: ' + c.join(' | '));
+    if (mexeu) x.comAviso(r, meu); else x.semAviso(r);
+  });
+test('zip: versão mais nova copiada por cima da pasta: o que o GitHub disse da versão antiga não vale, e com o GitHub recusando o programa compara com a etiqueta da versão que está na pasta', (t) => {
   const x = emUso(t, 'zip', { etiqueta: false }), node = (codigo) => spawnSync(process.execPath, ['--import', pathToFileURL(path.join(RAIZ, 'interface', 'testes', 'github-falso.mjs')).href, '--input-type=module', '-e', codigo],
     { cwd: x.raiz, encoding: 'utf8', windowsHide: true, env: { ...process.env, APPDATA: x.dados, KAITEN_TESTE_ORIGEM: x.origem, KAITEN_REPO_ATUALIZACAO: 'teste/kaiten-studio' } });
   x.git('reset', '-q', '--hard', 'HEAD~1'); // o GitHub ainda só tem a 1.0.0
   const p = node(`await (await import(${JSON.stringify(pathToFileURL(path.join(x.raiz, 'motor', 'atualizar.mjs')).href)})).prepararBase();`); assert.equal(p.status, 0, p.stderr);
   assert.equal(lerJson(x.atu, 'base-github.json').versao, '1.0.0');
-  x.commitar('segunda', '1.1.1'); for (const a of ['programa.txt', 'package.json', 'package-lock.json']) fs.copyFileSync(path.join(x.origem, a), path.join(x.raiz, a)); // a pessoa copiou a 1.1.1 por cima
-  x.commitar('terceira', '1.2.0'); x.git('tag', '-a', 'v1.2.0', '-m', 'v1.2.0'); x.env.KAITEN_TESTE_SEM_INTERNET = '1';
-  const r = x.rodar('--zip', x.zipDoCodigo('v1.2.0')); assert.equal(x.programa(), 'terceira', r.saida); x.semSaber(r, 'segunda');
+  x.commitar('segunda', '1.1.1'); x.git('tag', '-a', 'v1.1.1', '-m', 'v1.1.1'); for (const a of ['programa.txt', 'package.json', 'package-lock.json']) fs.copyFileSync(path.join(x.origem, a), path.join(x.raiz, a)); // a pessoa copiou a 1.1.1 por cima
+  x.commitar('terceira', '1.2.0'); x.git('tag', '-a', 'v1.2.0', '-m', 'v1.2.0'); x.env.KAITEN_TESTE_CONSULTAS = '0';
+  const r = x.rodar('--zip', x.zipDoCodigo('v1.2.0')); assert.equal(x.programa(), 'terceira', r.saida); x.semAviso(r); // (se aceitasse a anotação da 1.0.0, ficaria sem saber)
+});
+/**
+ * Instalada pelo .zip do main há mais de 10 commits, sem commit anotado: o GitHub mostra os 10 últimos commits e a etiqueta, e o que veio
+ * na instalação (programa.txt, interface/servidor.mjs e o Abrir.bat, com o fim de linha do Windows) não está em nenhum deles.
+ * velhos = mais arquivos do programa na mesma situação.
+ */
+function antigaDoMain(t, { velhos = 0 } = {}) {
+  const x = emUso(t, 'zip', { etiqueta: false }), velho = (pasta, i, texto) => { const f = path.join(pasta, 'motor', 'velho', i + '.txt'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, texto + i); };
+  for (let i = 0; i < velhos; i++) { velho(x.raiz, i, 'a'); velho(x.origem, i, 'a'); }
+  for (const pasta of [x.raiz, x.origem]) fs.writeFileSync(path.join(pasta, 'Abrir.bat'), '@echo off\r\necho 1\r\n'); // o .bat fica no git como está, em CRLF
+  x.commitar('segunda');
+  for (let i = 0; i < velhos; i++) velho(x.origem, i, 'b');
+  fs.writeFileSync(path.join(x.origem, 'Abrir.bat'), '@echo off\r\necho 2\r\n');
+  for (let i = 1; i <= 11; i++) { fs.writeFileSync(path.join(x.origem, 'interface', 'servidor.mjs'), `// ${i}\n`); x.commitar('meio ' + i); }
+  x.commitar('ultima', '1.2.0'); x.publicar('v1.2.0');
+  return Object.assign(x, { conferidos: () => x.consultas().filter((l) => l.includes('/git/blobs/')) });
+}
+const servidorNovo = (x) => { assert.equal(fs.readFileSync(path.join(x.raiz, 'interface', 'servidor.mjs'), 'utf8'), '// 11\n'); assert.equal(fs.readFileSync(path.join(x.raiz, 'Abrir.bat'), 'utf8'), '@echo off\r\necho 2\r\n'); };
+for (const como of ['Atualizar agora', 'Tenho o arquivo .zip']) {
+  const atualizar = (x) => (como === 'Atualizar agora' ? x.rodar('--agora') : x.rodar('--zip', x.zipDoCodigo('v1.2.0')));
+  test(`zip do main antigo (${como}): sem mexer em nada e com o GitHub respondendo, nenhum aviso`, (t) => {
+    const x = antigaDoMain(t), r = atualizar(x); assert.equal(x.programa(), 'ultima', r.saida); x.semAviso(r); servidorNovo(x);
+    assert.equal(x.conferidos().length, 3, 'uma consulta por arquivo diferente: ' + x.consultas().join(' | ')); assert.ok(!x.consultas().some((l) => l.startsWith('RECUSADA ')));
+  });
+  test(`zip do main antigo (${como}): quem mexeu num arquivo continua com a cópia guardada, o aviso e o botão, só desse arquivo`, (t) => {
+    const x = antigaDoMain(t), meu = x.mexer(), r = atualizar(x); assert.equal(x.programa(), 'ultima', r.saida); x.comAviso(r, meu); servidorNovo(x);
+  });
+}
+test('zip do main antigo: o GitHub passa a recusar no meio da conferência: o que faltou conferir fica guardado, sem afirmar nada', (t) => {
+  const x = antigaDoMain(t); x.env.KAITEN_TESTE_CONSULTAS = '16'; // 2 para achar a versão nova, 12 para os últimos commits e 2 arquivos conferidos
+  const r = x.rodar('--agora'), c = x.consultas(); assert.equal(x.programa(), 'ultima', r.saida);
+  assert.deepEqual(c.filter((l) => l.includes('/git/blobs/')).map((l) => l.startsWith('RECUSADA ')), [false, false, true], c.join(' | '));
+  x.semSaber(r, 'primeira'); servidorNovo(x); // os arquivos que deu para conferir eram do programa: trocados sem aviso
+});
+test('zip do main antigo: com mais arquivos diferentes do que o teto de consultas, o programa não pergunta e não afirma nada', (t) => {
+  const x = antigaDoMain(t, { velhos: 31 }), r = x.rodar('--agora'), u = x.ultima(); assert.equal(x.programa(), 'ultima', r.saida);
+  assert.equal(u.conflitos.length, 34, r.saida); assert.equal(u.incerto, true); assert.deepEqual(x.conferidos(), [], 'gastou consulta sem poder chegar a uma resposta');
+  assert.match(r.saida, NAO_SABE); assert.doesNotMatch(r.saida, AFIRMA); x.intacto();
+  assert.equal(fs.readFileSync(path.join(x.raiz, u.pastaMescla, 'seu', 'motor', 'velho', '30.txt'), 'utf8'), 'a30');
+});
+/** o git, dentro da pasta do programa, como a pessoa usaria */
+const gitDaPessoa = (x) => (...a) => { const r = spawnSync('git', ['-c', 'user.name=pessoa', '-c', 'user.email=pessoa@localhost', '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false', ...a], { cwd: x.raiz, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+test('git: mudança gravada em commit só neste computador: pelo .zip do código, a cópia fica guardada, com o aviso, e o arquivo que a pessoa criou não some', (t) => {
+  const x = emUso(t, 'git'), naPasta = gitDaPessoa(x), meu = x.mexer(), criado = path.join(x.raiz, 'motor', 'estilo-da-pessoa.mjs');
+  fs.writeFileSync(criado, '// criado pela pessoa');
+  naPasta('add', 'programa.txt', 'motor/estilo-da-pessoa.mjs'); naPasta('commit', '-q', '-m', 'meu estilo');
+  assert.equal(naPasta('status', '--porcelain', '--untracked-files=no'), '', 'para o "git status" não há nada mudado: está tudo em commit');
+  const r = x.rodar('--zip', x.zipDoCodigo('v1.1.0')); assert.equal(x.programa(), 'segunda', r.saida); x.comAviso(r, meu);
+  assert.equal(fs.existsSync(criado) && fs.readFileSync(criado, 'utf8'), '// criado pela pessoa', 'o arquivo que a pessoa criou e gravou em commit sumiu');
+});
+test('git: commit da pessoa que não toca no arquivo que a versão nova muda: pelo .zip do código, nenhum aviso', (t) => {
+  const x = emUso(t, 'git'), naPasta = gitDaPessoa(x), criado = path.join(x.raiz, 'motor', 'estilo-da-pessoa.mjs');
+  fs.writeFileSync(criado, '// criado pela pessoa'); naPasta('add', 'motor/estilo-da-pessoa.mjs'); naPasta('commit', '-q', '-m', 'meu estilo');
+  const r = x.rodar('--zip', x.zipDoCodigo('v1.1.0')); assert.equal(x.programa(), 'segunda', r.saida); x.semAviso(r);
+  assert.equal(fs.existsSync(criado) && fs.readFileSync(criado, 'utf8'), '// criado pela pessoa', 'o arquivo que a pessoa criou e gravou em commit sumiu');
+});
+test('git sem endereço de origem (a pessoa criou o git por cima da pasta): pelo .zip do código, o git não sabe o que é do programa e ninguém afirma nada', (t) => {
+  const x = emUso(t, 'zip'), naPasta = gitDaPessoa(x); x.env.KAITEN_TESTE_SEM_INTERNET = '1';
+  naPasta('init', '-q', '-b', 'main'); naPasta('add', 'programa.txt', 'package.json', 'package-lock.json', 'motor', 'interface'); naPasta('commit', '-q', '-m', 'como estava');
+  const r = x.rodar('--zip', x.zipDoCodigo('v1.1.0')); assert.equal(x.programa(), 'segunda', r.saida); x.semSaber(r, 'primeira');
 });
 test('git com o fim de linha do Windows (autocrlf): pelo .zip do código, o arquivo que o git converteu não vira "mudança sua"', (t) => {
   const x = instalacao(t, 'git'), naPasta = (...a) => { const r = spawnSync('git', a, { cwd: x.raiz, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
@@ -301,7 +373,7 @@ for (const sabe of [true, false])
     if (sabe) { x.comAviso(r, meu); assert.match(r.saida, /Trazer minhas mudanças de volta/); } else x.semSaber(r, meu);
   });
 
-// Quem troca os arquivos é o atualizador da versão que já estava instalada. Até a 3.1.2 ele não anotava se sabia de quem eram as mudanças:
+// Quem troca os arquivos é o atualizador da versão que já estava instalada. Até a 3.1.4 ele não anotava se sabia de quem eram as mudanças:
 // o programa novo, ao abrir, anota por ele, e só tira o "mudanças suas" quando a versão antiga ficou mesmo sem ter com o que comparar.
 test('registro deixado por uma versão antiga: vira "não sei" só quando ela atualizou sem ter com o que comparar', (t) => {
   const x = emUso(t, 'zip'), f = path.join(x.atu, 'ultima.json'), gh = path.join(x.atu, 'base-github.json'), backup = path.join(x.atu, 'backup-1.0.0-para-1.1.0');
@@ -313,13 +385,46 @@ test('registro deixado por uma versão antiga: vira "não sei" só quando ela at
   const antigo = (extra = {}, voltar = {}) => ({ de: '1.0.0', para: '1.1.0', em: '2026-01-02T10:00:00.000Z', conflitos: ['programa.txt'], pastaMescla: 'projetos/atualizacao-1.1.0', voltar: { modo: 'zip', raiz: x.raiz, sha: null, backup, ...voltar }, ...extra });
   const base = (extra = {}) => ({ raiz: x.raiz, sha: null, exata: false, em: '2026-01-02T09:59:00.000Z', arquivos: { 'programa.txt': ['0'] }, ...extra });
   assert.equal(anotar(antigo(), null), true, 'a busca no GitHub falhou e nada ficou para comparar');
-  assert.equal(anotar(antigo(), base()), false, 'tinha com o que comparar: o aviso de quem mexeu continua');
+  assert.equal(anotar(antigo({}, { sha: 'a'.repeat(40) }), base({ sha: 'a'.repeat(40), exata: true })), false, 'comparou com o commit instalado: o aviso de quem mexeu continua');
+  assert.equal(anotar(antigo(), base()), true, 'comparou só com os últimos commits: fica "não sei" até o GitHub dizer se o arquivo guardado já foi publicado');
+  assert.equal(lerJson(f).conferir, true, 'ficou marcado para perguntar ao GitHub');
   assert.equal(anotar(antigo(), base({ raiz: path.join(x.pasta, 'outra pasta') })), true, 'o que ficou era de outra pasta');
   assert.equal(anotar(antigo(), base({ sha: '0'.repeat(40) })), true, 'o que ficou era de outro commit');
   assert.equal(anotar(antigo(), base({ em: '2026-01-02T10:00:01.000Z' })), true, 'o que ficou foi gravado depois da troca');
   assert.equal(anotar(antigo({}, { modo: 'git' }), null), false, 'pasta com git: o git sabia');
   gravar(path.join(x.raiz, 'motor', 'versoes-anteriores.json'), {}); assert.equal(anotar(antigo(), null), false, 'pacote com a lista dos arquivos'); fs.rmSync(path.join(x.raiz, 'motor', 'versoes-anteriores.json'));
   gravar(path.join(backup, 'motor', 'arquivos.json'), {}); assert.equal(anotar(antigo(), null), false, 'a instalação tinha a lista dos arquivos'); fs.rmSync(backup, { recursive: true });
-  assert.equal(anotar(antigo({ incerto: false }), null), false, 'já anotado pelo atualizador: não muda');
+  assert.equal(anotar(antigo({ incerto: false }), null), false, 'já anotado pelo atualizador: não muda'); assert.equal(lerJson(f).conferir, undefined);
   assert.equal(anotar(antigo({ conflitos: [] }), null), undefined, 'nada guardado: nada a anotar');
+});
+
+// O registro antigo que comparou só com os últimos commits do main (pasta baixada como .zip): quem instalou de um commit mais antigo
+// recebeu "mudanças suas" sem ter mexido. O programa pergunta ao GitHub se o conteúdo guardado já foi publicado.
+test('registro antigo que comparou só com os últimos commits: o aviso e o botão voltam só quando o GitHub diz que nada do que foi guardado é do programa', (t) => {
+  const x = emUso(t, 'zip'), f = path.join(x.atu, 'ultima.json'), pasta = 'projetos/atualizacao-1.1.0', seu = (r) => path.join(x.raiz, pasta, 'seu', r);
+  const guardar = (arquivos) => {
+    fs.rmSync(path.join(x.raiz, pasta), { recursive: true, force: true });
+    for (const [r, texto] of Object.entries(arquivos)) { fs.mkdirSync(path.dirname(seu(r)), { recursive: true }); fs.writeFileSync(seu(r), texto); }
+    gravar(f, { de: '1.0.0', para: '1.1.0', em: '2026-01-02T10:00:00.000Z', conflitos: Object.keys(arquivos), pastaMescla: pasta, voltar: { modo: 'zip', raiz: x.raiz, sha: null, backup: path.join(x.atu, 'backup-1.0.0-para-1.1.0') } });
+    gravar(path.join(x.atu, 'base-github.json'), { raiz: x.raiz, sha: null, exata: false, em: '2026-01-02T09:59:00.000Z', arquivos: { 'programa.txt': ['0'] } });
+  };
+  const abrir = (env = {}) => { // o que o programa faz ao abrir
+    fs.rmSync(path.join(x.pasta, 'consultas.txt'), { force: true });
+    const r = spawnSync(process.execPath, ['--import', pathToFileURL(path.join(RAIZ, 'interface', 'testes', 'github-falso.mjs')).href, '--input-type=module', '-e',
+      `const AT = await import(${JSON.stringify(pathToFileURL(path.join(RAIZ, 'motor', 'atualizar.mjs')).href)}); AT.anotarIncerteza(); await AT.conferirRegistroAntigo();`],
+      { encoding: 'utf8', windowsHide: true, env: { ...process.env, APPDATA: x.dados, KAITEN_TESTE_ORIGEM: x.origem, KAITEN_REPO_ATUALIZACAO: 'teste/kaiten-studio', ...env } });
+    assert.equal(r.status, 0, r.stderr); const u = lerJson(f);
+    return { incerto: u.incerto, conferir: u.conferir, consultas: fs.existsSync(path.join(x.pasta, 'consultas.txt')) ? x.consultas().length : 0 };
+  };
+  guardar({ 'programa.txt': 'primeira' }); // igual ao que o programa publicou num commit antigo: alarme falso
+  assert.deepEqual(abrir(), { incerto: true, conferir: false, consultas: 1 }, 'o arquivo guardado é do programa: não é mudança da pessoa');
+  assert.deepEqual(abrir(), { incerto: true, conferir: false, consultas: 0 }, 'já conferido: não pergunta de novo');
+  guardar({ 'programa.txt': 'primeira\nESTILO DA PESSOA' }); // o GitHub nunca teve esse conteúdo
+  assert.deepEqual(abrir({ KAITEN_TESTE_CONSULTAS: '0' }), { incerto: true, conferir: true, consultas: 1 }, 'o GitHub recusou: fica "não sei" e tenta de novo na próxima vez que abrir');
+  assert.deepEqual(abrir({ KAITEN_TESTE_SEM_INTERNET: '1' }), { incerto: true, conferir: true, consultas: 1 }, 'sem internet: idem');
+  assert.deepEqual(abrir(), { incerto: false, conferir: false, consultas: 1 }, 'mudança da pessoa: o aviso e o botão voltam');
+  guardar({ 'programa.txt': 'primeira\nESTILO DA PESSOA', 'interface/servidor.mjs': '' }); // um da pessoa e um do programa: não dá para oferecer a IA
+  assert.deepEqual(abrir(), { incerto: true, conferir: false, consultas: 2 });
+  guardar(Object.fromEntries(Array.from({ length: 31 }, (_, i) => [`motor/velho/${i}.txt`, 'da pessoa ' + i]))); // mais do que o teto de consultas
+  assert.deepEqual(abrir(), { incerto: true, conferir: false, consultas: 0 }, 'acima do teto: não pergunta');
 });

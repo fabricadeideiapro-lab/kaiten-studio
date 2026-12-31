@@ -51,6 +51,16 @@ const pedir = (rota, corpo) => tela.pag.evaluate(async ([r, c]) => {
 }, [rota, corpo]);
 const semErros = (antes) => assert.deepEqual(tela.erros.slice(antes), []);
 
+/** abre um programa que só enxerga a IA e o GitHub de mentira */
+async function abrirComFalsos(antes) {
+  const novo = { PATH: bin + path.delimiter + process.env.PATH, USERPROFILE: casa, HOME: casa, KAITEN_TESTE_ORIGEM: origem, KAITEN_REPO_ATUALIZACAO: 'teste/kaiten-studio',
+    NODE_OPTIONS: `--import=${pathToFileURL(path.join(RAIZ, 'interface', 'testes', 'github-falso.mjs')).href}` };
+  const era = Object.fromEntries(Object.keys(novo).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, novo);
+  try { return await abrirPrograma({ antes }); }
+  finally { for (const [k, v] of Object.entries(era)) if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+}
+
 before(async () => {
   for (const d of [bin, casa, path.join(origem, 'interface')]) fs.mkdirSync(d, { recursive: true });
   const js = path.join(bin, 'falso.mjs'); fs.writeFileSync(js, FALSO);
@@ -61,15 +71,9 @@ before(async () => {
   pacote(VERSAO); fs.copyFileSync(path.join(RAIZ, 'interface', 'servidor.mjs'), path.join(origem, 'interface', 'servidor.mjs')); gravar(path.join(T, 'releases.json'), []);
   git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-q', '-m', 'instalada'); git('tag', '-a', 'v' + VERSAO, '-m', 'v' + VERSAO);
   pacote('99.0.0'); fs.appendFileSync(path.join(origem, 'interface', 'servidor.mjs'), '\n// versão nova\n'); git('add', '-A'); git('commit', '-q', '-m', 'nova');
-  const novo = { PATH: bin + path.delimiter + process.env.PATH, USERPROFILE: casa, HOME: casa, KAITEN_TESTE_ORIGEM: origem, KAITEN_REPO_ATUALIZACAO: 'teste/kaiten-studio',
-    NODE_OPTIONS: `--import=${pathToFileURL(path.join(RAIZ, 'interface', 'testes', 'github-falso.mjs')).href}` };
-  const antes = Object.fromEntries(Object.keys(novo).map((k) => [k, process.env[k]]));
-  Object.assign(process.env, novo);
-  try {
-    // o programa abre logo depois de uma atualização feita pela versão ANTIGA, que não achou como os arquivos vieram (GitHub recusando):
-    // ela guardou 2 arquivos como "mudanças suas" e não anotou se sabia
-    prog = await abrirPrograma({ antes: (appdata) => { prog = { raiz: path.join(path.dirname(appdata), 'Kaiten Studio') }; atu = path.join(appdata, 'Kaiten Studio', 'atualizacao'); registrar('3.0.1', ['README.md', 'interface/ias.mjs']); gravar(path.join(prog.raiz, 'projetos', 'boas-vindas.json'), { visto: true }); } });
-  } finally { for (const [k, v] of Object.entries(antes)) if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  // o programa abre logo depois de uma atualização feita pela versão ANTIGA, que não achou como os arquivos vieram (GitHub recusando):
+  // ela guardou 2 arquivos como "mudanças suas" e não anotou se sabia
+  prog = await abrirComFalsos((appdata) => { prog = { raiz: path.join(path.dirname(appdata), 'Kaiten Studio') }; atu = path.join(appdata, 'Kaiten Studio', 'atualizacao'); registrar('3.0.1', ['README.md', 'interface/ias.mjs']); gravar(path.join(prog.raiz, 'projetos', 'boas-vindas.json'), { visto: true }); });
   tela = await abrirTela(prog);
 });
 after(async () => { await tela?.nav.close(); await prog?.fechar(); fs.rmSync(T, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
@@ -143,4 +147,21 @@ test('"Tenho o arquivo .zip" com o .zip do código: o programa confere como os a
   await tela.pag.waitForFunction(() => document.querySelector('#at-nova-v')?.textContent === '99.0.0');
   assert.equal(await tela.pag.evaluate(() => document.querySelector('#at-conflitos').getClientRects().length), 0, 'o aviso de arquivos mudados apareceu');
   assert.equal((await pedir('/api/atualizacao/descartar', {})).status, 200); semErros(antes);
+});
+
+test('registro antigo que comparou só com os últimos commits: ao abrir, o programa pergunta ao GitHub e devolve o aviso e o botão a quem mexeu de verdade', async () => {
+  // outro programa, aberto logo depois de uma atualização feita pela versão antiga numa pasta baixada como .zip: ela guardou um arquivo
+  // que a pessoa tinha mudado mesmo (o GitHub de mentira nunca teve esse conteúdo)
+  let ultima;
+  const outro = await abrirComFalsos((appdata) => {
+    const raiz = path.join(path.dirname(appdata), 'Kaiten Studio'), pasta = `projetos/atualizacao-${VERSAO}`, la = path.join(appdata, 'Kaiten Studio', 'atualizacao'); ultima = path.join(la, 'ultima.json');
+    fs.mkdirSync(path.join(raiz, pasta, 'seu', 'motor'), { recursive: true }); fs.writeFileSync(path.join(raiz, pasta, 'seu', 'motor', 'visuais.mjs'), '// estilo criado pela pessoa');
+    gravar(path.join(la, 'base-github.json'), { raiz, sha: null, exata: false, em: '2026-01-02T09:59:00.000Z', arquivos: { 'motor/visuais.mjs': ['0'] } });
+    gravar(ultima, { de: '3.0.9', para: VERSAO, em: '2026-01-02T10:00:00.000Z', conflitos: ['motor/visuais.mjs'], pastaMescla: pasta, voltar: { modo: 'zip', raiz, sha: null, backup: path.join(la, 'backup-nenhum') } });
+  });
+  try {
+    for (let i = 0; i < 50 && lerJson(ultima).conferir !== false; i++) await espera(200);
+    const u = lerJson(ultima); assert.equal(u.conferir, false, 'o programa abriu e não perguntou ao GitHub: ' + outro.saida()); assert.equal(u.incerto, false);
+    const d = await api(outro, '/api/atualizacao'); assert.equal(d.d?.mescla?.incerto, false, JSON.stringify(d).slice(0, 300));
+  } finally { await outro.fechar(); }
 });
