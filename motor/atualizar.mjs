@@ -454,11 +454,25 @@ async function githubApi(caminho) {
   return r.json();
 }
 
-/** a maior versão publicada: { tag, versao } ou null (nenhuma). Só release de verdade, com etiqueta vX.Y.Z */
-async function versaoPublicada() {
+/**
+ * a lista "O que mudou" escrita no texto de uma versão publicada: as linhas que começam com "- " ou "* ", sem a marcação
+ * (negrito, código, link). Se o texto tem o título "O que mudou", só as que vêm depois dele e antes do título seguinte.
+ */
+export function novidadesDoTexto(texto) {
+  let linhas = String(texto ?? '').split(/\r?\n/);
+  const eTitulo = (l) => /^#{1,6}\s/.test(l), comeco = linhas.findIndex((l) => eTitulo(l) && /o que mudou/i.test(l));
+  if (comeco >= 0) { const fim = linhas.findIndex((l, i) => i > comeco && eTitulo(l)); linhas = linhas.slice(comeco + 1, fim < 0 ? linhas.length : fim); }
+  return linhas.map((l) => /^[-*]\s+(.*)$/.exec(l)?.[1].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '').trim()).filter(Boolean);
+}
+
+/**
+ * a maior versão publicada: { tag, versao, novidades } ou null (nenhuma). Só release de verdade, com etiqueta vX.Y.Z.
+ * novidades = o que foi escrito em cada versão publicada depois da instalada, a mais nova primeiro (vem nesta mesma consulta).
+ */
+async function versaoPublicada(instalada) {
   const l = (await githubApi('releases?per_page=100')).filter((r) => !r.draft && !r.prerelease && /^v\d+\.\d+\.\d+$/.test(r.tag_name))
-    .map((r) => ({ tag: r.tag_name, versao: r.tag_name.slice(1) }));
-  return l.sort((a, b) => compararVersoes(b.versao, a.versao))[0] || null;
+    .map((r) => ({ tag: r.tag_name, versao: r.tag_name.slice(1), texto: r.body })).sort((a, b) => compararVersoes(b.versao, a.versao));
+  return l.length ? { tag: l[0].tag, versao: l[0].versao, novidades: l.filter((r) => compararVersoes(r.versao, instalada) > 0).flatMap((r) => novidadesDoTexto(r.texto)) } : null;
 }
 
 /**
@@ -469,7 +483,7 @@ export async function verificarOnline({ raiz = RAIZ } = {}) {
   const instalada = versaoDe(raiz);
   let v;
   try {
-    const modo = temGit(raiz) ? 'git' : 'zip', pub = await versaoPublicada();
+    const modo = temGit(raiz) ? 'git' : 'zip', pub = await versaoPublicada(instalada);
     if (!pub) v = { modo, sha: null, versao: instalada, disponivel: false, novidades: [], data: null };
     else if (modo === 'git') {
       const sha = buscarGit(raiz, pub.tag);
@@ -491,6 +505,8 @@ export async function verificarOnline({ raiz = RAIZ } = {}) {
     }
     if (pub && v.versao !== pub.versao) throw new Error(`a versão ${pub.tag} foi publicada com o número errado (${v.versao})`);
     Object.assign(v, { publicada: !!pub, tag: pub?.tag || null });
+    // "O que mudou" = o que foi escrito nas versões publicadas; os títulos dos commits (acima) só valem quando nenhuma delas traz lista
+    if (pub?.novidades.length) v.novidades = pub.novidades.slice(0, 30);
   } catch (e) {
     const semNet = ['AbortError', 'TimeoutError'].includes(e.name) || /fetch failed|could not resolve|unable to access/i.test(e.message);
     throw new Error(`Não consegui conferir as atualizações no GitHub (${semNet ? 'sem resposta da internet' : e.message}).`);
@@ -571,7 +587,7 @@ function prepararGit(info, raiz = RAIZ) {
   const lockNovo = git(raiz, ['show', `${sha}:package-lock.json`], { ok: true });
   let lockLocal = null; try { lockLocal = fs.readFileSync(path.join(raiz, 'package-lock.json'), 'utf8'); } catch { }
   const prep = { modo: 'git', de, para: pkg.version, rotulo: rotulo(pkg.version, data), sha, tag: info.tag, origem: 'GitHub (git)', raiz, em: new Date().toISOString(),
-    novidades: novidades.length ? novidades : info?.novidades || [], data,
+    novidades: info?.novidades?.length ? info.novidades : novidades, data, // a lista da conferência (o texto das versões publicadas) vale mais que os títulos dos commits
     resumo: { adicionar: plano.adicionados.length, trocar: plano.mudados.length, apagar: plano.apagados.length, iguais: 0 },
     conflitos: [...plano.conflitos, ...plano.noCaminho],
     dependencias: !fs.existsSync(path.join(raiz, 'node_modules')) || bibliotecasMudaram(lockLocal, lockNovo, { textos: true }) };

@@ -506,7 +506,7 @@ Nada é publicado sem a sua confirmação.
 <br>
 
 Dois cliques em **`Atualizar Kaiten Studio.bat`** (ou menu **Atualizações**): ele confere o `main` deste repositório, mostra o que mudou
-(os títulos dos commits) e atualiza. Pasta clonada com `git clone` → usa o git; pasta baixada como .zip → baixa o .zip novo do GitHub.
+(a lista escrita no texto de cada versão publicada) e atualiza. Pasta clonada com `git clone` → usa o git; pasta baixada como .zip → baixa o .zip novo do GitHub.
 Arquivos do programa que você mudou (estilos criados por você) ficam guardados em `projetos\atualizacao-…\` para a IA trazer de volta.
 
 <img src=".github/readme/telas/atualizacao.jpg" alt="Tela Atualizações">
