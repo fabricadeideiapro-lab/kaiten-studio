@@ -30,6 +30,9 @@
 //     (ex.: estilos criados pelo usuário com o Claude mexem no motor\visuais.mjs e na skill video-animado):
 //       arquivo igual ao original → troca pelo novo · mudado aqui → instala o novo e guarda o do usuário em
 //       projetos\atualizacao-<versão>\seu\ (+ original\ = como veio) para o Claude trazer as mudanças de volta.
+//     Sem pacote: o original vem da cópia guardada na última atualização (atualizacao\base), do git ou do GitHub (baseDaInstalacao).
+//     Sem ter como saber o original, o arquivo diferente é guardado do mesmo jeito, mas ninguém diz que a mudança é do usuário
+//     nem oferece a IA ("incerto" no preparada.json, no ultima.json e no pedido.json).
 //   - arquivo que saiu do programa só é apagado se ninguém mexeu nele. fontes\fontes.json é mesclado.
 //   - antes de trocar, guarda o que estava em %APPDATA%\Kaiten Studio\atualizacao\backup-<de>-para-<para>\;
 //     se algo falhar no meio, desfaz sozinho. package-lock.json mudou → roda "npm.cmd ci".
@@ -49,6 +52,7 @@ export const PASTA_APP = path.join(process.env.APPDATA || path.join(os.homedir()
 export const PASTA_ATU = path.join(PASTA_APP, 'atualizacao');
 // de onde vem a versão nova: o repositório do GitHub (KAITEN_REPO_ATUALIZACAO troca, KAITEN_GIT_ATUALIZACAO troca o endereço do git: testes)
 export const REPO = process.env.KAITEN_REPO_ATUALIZACAO || 'fabricadeideiapro-lab/kaiten-studio';
+const TETO_CONFERIR = 30; // no máximo quantos arquivos diferentes o programa pergunta ao GitHub se já foram publicados (conferirPublicados)
 const RAMO = 'main'; // só para comparar os arquivos de quem instalou pelo .zip (prepararBaseGithub); a versão nova nunca vem daqui
 const URL_GIT = process.env.KAITEN_GIT_ATUALIZACAO || `https://github.com/${REPO}.git`;
 const REF_GIT = 'refs/kaiten/atualizacao'; // onde o fetch guarda a etiqueta da versão publicada
@@ -154,17 +158,74 @@ function listar(raiz, pasta = raiz, saida = {}) {
 const blobGit = (f) => { const b = fs.readFileSync(f); return crypto.createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex'); };
 const chaveRaiz = (raiz) => path.resolve(raiz).toLowerCase();
 
+/** a cópia original guardada pela última atualização (atualizacao\base) é desta pasta e da versão que está nela? */
+function temCopiaOriginal(raiz) {
+  const u = lerJson(arq.ultima), v = u?.voltar;
+  return !!v && v.modo === 'zip' && !u.voltou && chaveRaiz(v.raiz) === chaveRaiz(raiz) && u.para === versaoDe(raiz) && versaoDe(arq.base) === u.para;
+}
+/** o base-github.json é de um commit só, o instalado? (senão: os últimos commits e a etiqueta, ou só a etiqueta) */
+const umCommitSo = (gh) => !!gh.sha && gh.exata !== false;
+/** o que o GitHub disse sobre como os arquivos vieram (base-github.json), se vale para esta pasta e para o que está instalado nela agora */
+function baseGithub(raiz) {
+  const gh = lerJson(arq.baseGithub);
+  if (!gh?.arquivos || !gh.raiz || chaveRaiz(gh.raiz) !== chaveRaiz(raiz) || (gh.sha || null) !== shaInstalado(raiz)) return null;
+  return gh.versao && gh.versao !== versaoDe(raiz) ? null : gh;
+}
+
+/** o endereço é o do repositório oficial do programa? (com KAITEN_GIT_ATUALIZACAO, o oficial é ele: testes) */
+function enderecoOficial(endereco) {
+  const limpo = (u) => String(u || '').trim().replace(/\\/g, '/').replace(/\.git$/i, '').replace(/\/+$/, '').toLowerCase();
+  const u = limpo(endereco), repo = REPO.toLowerCase();
+  return process.env.KAITEN_GIT_ATUALIZACAO ? u === limpo(URL_GIT) : u.endsWith('/' + repo) || u.endsWith(':' + repo);
+}
+/** os endereços (remotes) de uma pasta com git: [{ nome, oficial }]. Vazio = a pessoa criou o git por cima da pasta; null = pasta sem git */
+function enderecosGit(raiz) {
+  const lista = fs.existsSync(path.join(raiz, '.git')) ? git(raiz, ['remote', '-v'], { ok: true }) : null;
+  return lista === null ? null : lista.split('\n').map((l) => /^(\S+)\t(.+) \(fetch\)/.exec(l)).filter(Boolean).map(([, nome, endereco]) => ({ nome, oficial: enderecoOficial(endereco) }));
+}
 /**
- * como os arquivos vieram na versão instalada: { caminhos, original(r, arquivoLocal) } ou null (desconhecido).
- * Pacote .zip do vendedor → motor\arquivos.json / versoes-anteriores.json; instalação vinda do GitHub → base-github.json.
+ * pasta com git: o último commit, no caminho até o que está na pasta, que veio do endereço oficial (o que o programa publicou).
+ * Conta os ramos desse endereço e a versão que o próprio programa buscou nele (REF_GIT): os ramos ficam parados no dia do clone, e o
+ * "Atualizar agora" só mexe no REF_GIT. Commit que só existe num endereço da pessoa não conta: é mudança dela.
+ * null = o git não tem como dizer o que é do programa (nada veio do endereço oficial, ou a história da pasta não veio de lá).
+ */
+function commitPublicado(raiz, enderecos) {
+  const oficiais = enderecos.filter((e) => e.oficial).map((e) => `refs/remotes/${e.nome}`);
+  const publicados = (git(raiz, ['for-each-ref', '--format=%(objectname)', REF_GIT, ...oficiais], { ok: true }) || '').split('\n').filter(Boolean);
+  return publicados.length ? git(raiz, ['merge-base', 'HEAD', ...new Set(publicados)], { ok: true })?.trim() || null : null;
+}
+/**
+ * pasta clonada (com git e algum endereço): só o git diz o que foi mudado nela. Comparar com o GitHub afirmaria errado, porque o git
+ * pode ter trocado o fim de linha dos arquivos (no Windows) e aí nada bate.
+ */
+const clonada = (raiz) => !!enderecosGit(raiz)?.length;
+/**
+ * como os arquivos vieram na versão instalada: { caminhos, original(r, arquivo) } ou null (desconhecido).
+ * Pacote .zip do vendedor → motor\arquivos.json / versoes-anteriores.json; atualizada por este programa → a cópia que ele guardou
+ * (atualizacao\base); pasta clonada → o git; instalação vinda do GitHub → base-github.json.
+ * duvida(r, arquivo) = não dá para afirmar que a diferença daquele arquivo é do usuário (pode ser de outro commit do programa).
  */
 function baseDaInstalacao(raiz, novoDir) {
   const local = lerJson(path.join(raiz, 'motor', 'arquivos.json'))?.arquivos
     || (lerJson(path.join(novoDir, 'motor', 'versoes-anteriores.json')) || {})[versaoDe(raiz)];
   if (local) return { caminhos: Object.keys(local), exata: true, original: (r, f) => local[r] === hashArquivo(f) };
-  const gh = lerJson(arq.baseGithub);
-  if (gh?.arquivos && gh.raiz && chaveRaiz(gh.raiz) === chaveRaiz(raiz)) // exata = um commit só (o instalado); senão, os últimos commits
-    return { caminhos: Object.keys(gh.arquivos), exata: !!gh.sha && gh.exata !== false, original: (r, f) => (gh.arquivos[r] || []).includes(blobGit(f)) };
+  if (temCopiaOriginal(raiz)) {
+    const copia = listar(arq.base);
+    return { caminhos: Object.keys(copia), exata: true, original: (r, f) => !!copia[r] && hashArquivo(copia[r]) === hashArquivo(f) };
+  }
+  const enderecos = enderecosGit(raiz), publicado = enderecos ? commitPublicado(raiz, enderecos) : null;
+  if (publicado) { // o git diz o que foi mudado aqui (só dos arquivos da própria pasta: por isso não é "exata")
+    const z = (...a) => git(raiz, ['-c', 'core.quotepath=off', ...a]).split('\0').filter(Boolean);
+    // mudado aqui = fora de commit (status) ou em commit que o endereço oficial não tem (diferente do último commit que veio de lá)
+    const rastreados = new Set(z('ls-files', '-z')), mudados = new Set([...z('status', '--porcelain=v1', '-z', '--untracked-files=no').map((l) => l.slice(3)),
+      ...z('diff', '--name-only', '--no-renames', '-z', publicado, 'HEAD')]);
+    return { caminhos: [...rastreados], exata: false, original: (r) => rastreados.has(r) && !mudados.has(r) };
+  }
+  if (enderecos?.length) return null; // pasta clonada sem nada do endereço oficial: fica "não sei" (o GitHub não serve de comparação: ver clonada)
+  const gh = baseGithub(raiz); // exata = um commit só (o instalado); senão, os últimos commits
+  if (gh) return { caminhos: Object.keys(gh.arquivos), exata: umCommitSo(gh), original: (r, f) => (gh.arquivos[r] || []).includes(blobGit(f)),
+    // sem ser um commit só, arquivo diferente pode ter vindo de outro commit do programa: só é do usuário se o GitHub disse que nunca publicou aquele conteúdo
+    duvida: umCommitSo(gh) ? null : (r, f) => !!gh.soEtiqueta || gh.daqui?.[r] !== blobGit(f) };
   return null;
 }
 
@@ -173,7 +234,8 @@ function baseDaInstalacao(raiz, novoDir) {
 export function planejar(raiz, novoDir) {
   const novos = listar(novoDir);
   const base = baseDaInstalacao(raiz, novoDir);
-  const plano = { adicionar: [], trocar: [], conflitos: [], mesclar: [], apagar: [], mantidos: [], iguais: 0, temBase: !!base };
+  // incerto = sem ter como saber se o arquivo diferente foi mudado aqui: é guardado igual, mas ninguém afirma que a mudança é do usuário
+  const plano = { adicionar: [], trocar: [], conflitos: [], mesclar: [], apagar: [], mantidos: [], iguais: 0, temBase: !!base, incerto: !base };
   for (const [r, fNovo] of Object.entries(novos)) {
     const fLocal = path.join(raiz, r);
     if (!fs.existsSync(fLocal)) { plano.adicionar.push(r); continue; }
@@ -182,7 +244,7 @@ export function planejar(raiz, novoDir) {
     if (MESCLAR_JSON.includes(r)) plano.mesclar.push(r);
     else if (SEMPRE_TROCAR.includes(r) || base?.original(r, fLocal)) plano.trocar.push(r);
     else if (base?.exata && base.original(r, fNovo)) plano.mantidos.push(r); // a versão nova não mexeu nele: fica a mudança deste computador
-    else plano.conflitos.push(r); // mudado neste computador (ou versão desconhecida): instala o novo e guarda o do usuário
+    else plano.conflitos.push(r); // mudado neste computador (ou não dá para saber: plano.incerto): instala o novo e guarda o que estava
   }
   for (const r of base?.caminhos || []) {
     if (novos[r] || protegido(r)) continue;
@@ -190,6 +252,7 @@ export function planejar(raiz, novoDir) {
     if (!fs.existsSync(fLocal)) continue;
     if (base.original(r, fLocal)) plano.apagar.push(r); else plano.mantidos.push(r);
   }
+  if (base?.duvida) plano.incerto = plano.conflitos.some((r) => base.duvida(r, path.join(raiz, r)));
   return plano;
 }
 
@@ -213,9 +276,18 @@ export function preparar({ zip, pasta, raiz = RAIZ, origem = 'arquivo', forcar =
   const prep = { de, para, origem, novoDir, raiz, em: new Date().toISOString(), novidades: github?.novidades || info.novidades || [], data: github?.data || info.data || null,
     sha: github?.sha || null, tag: github?.tag || null, rotulo: github ? rotulo(para, github.data) : para,
     resumo: { adicionar: plano.adicionar.length, trocar: plano.trocar.length + plano.mesclar.length, apagar: plano.apagar.length, iguais: plano.iguais },
-    conflitos: plano.conflitos,
+    conflitos: plano.conflitos, incerto: plano.conflitos.length > 0 && plano.incerto,
     dependencias: plano.trocar.includes('package-lock.json') && bibliotecasMudaram(path.join(raiz, 'package-lock.json'), path.join(novoDir, 'package-lock.json')) };
   gravarJson(arq.preparada, prep);
+  return prep;
+}
+/** prepara; se sobrar arquivo diferente sem dar para saber de quem é a mudança, busca como os arquivos vieram (GitHub) e confere de novo */
+export async function prepararSabendo(opcoes = {}) {
+  const raiz = opcoes.raiz || RAIZ, denovo = (p) => preparar({ ...opcoes, zip: null, pasta: p.novoDir });
+  let prep = preparar(opcoes);
+  if (prep.incerto && clonada(raiz)) return prep; // o git não soube dizer e o GitHub não serve de comparação: não gasta consulta
+  if (prep.incerto && !baseVaga(raiz)) { await prepararBase(raiz); prep = denovo(prep); }
+  if (prep.incerto && await conferirPublicados(raiz, prep.conflitos)) prep = denovo(prep);
   return prep;
 }
 /** a atualização pronta para aplicar (a do GitHub sem etiqueta foi preparada do main por um programa antigo: não vale) */
@@ -320,8 +392,9 @@ export function aplicar({ log = console.log, npm = true } = {}) {
   log(`  ${plano.adicionar.length} arquivos novos, ${plano.trocar.length + plano.mesclar.length} atualizados, ${plano.apagar.length} removidos.`);
 
   // arquivos que este computador tinha mudado: o novo já está no lugar; o do usuário vai para o Claude trazer de volta
+  // (incerto = não deu para saber se a mudança é daqui: a cópia fica guardada do mesmo jeito, sem chamar a IA)
   let pastaMescla = null;
-  const idMescla = idDaMescla(para, prep.sha);
+  const idMescla = idDaMescla(para, prep.sha), incerto = plano.conflitos.length > 0 && plano.incerto;
   if (plano.conflitos.length) {
     pastaMescla = path.join(raiz, 'projetos', `atualizacao-${idMescla}`);
     for (const r of plano.conflitos) {
@@ -329,9 +402,8 @@ export function aplicar({ log = console.log, npm = true } = {}) {
       const orig = path.join(arq.base, r);
       if (fs.existsSync(orig) && versaoDe(arq.base) === de) copiar(orig, path.join(pastaMescla, 'original', r));
     }
-    gravarJson(path.join(pastaMescla, 'pedido.json'), { tipo: 'atualizacao', titulo: `Atualização ${de} → ${prep.rotulo || para}`, de, para: prep.rotulo || para, conflitos: plano.conflitos, status: 'pendente' });
-    log(`  ${plano.conflitos.length} arquivo(s) tinham mudanças feitas neste computador (ex.: estilos criados por você).`);
-    log('  A versão nova foi instalada e a sua foi guardada: na tela Atualizações, peça ao Claude para trazer suas mudanças de volta.');
+    gravarJson(path.join(pastaMescla, 'pedido.json'), { tipo: 'atualizacao', titulo: `Atualização ${de} → ${prep.rotulo || para}`, de, para: prep.rotulo || para, conflitos: plano.conflitos, incerto, status: 'pendente' });
+    avisarGuardados(log, plano.conflitos.length, incerto, path.relative(raiz, pastaMescla));
   }
 
   let dependencias = null;
@@ -351,7 +423,7 @@ export function aplicar({ log = console.log, npm = true } = {}) {
   for (const { n } of antigos.slice(2)) fs.rmSync(path.join(PASTA_ATU, n), { recursive: true, force: true });
   for (const f of [arq.preparada, arq.aplicar]) fs.rmSync(f, { force: true });
 
-  const resultado = { de, para, rotulo: prep.rotulo || para, sha: prep.sha || null, idMescla, em: new Date().toISOString(), novidades: prep.novidades || [], conflitos: plano.conflitos,
+  const resultado = { de, para, rotulo: prep.rotulo || para, sha: prep.sha || null, idMescla, em: new Date().toISOString(), novidades: prep.novidades || [], conflitos: plano.conflitos, incerto,
     pastaMescla: pastaMescla ? rel(raiz, pastaMescla) : null, dependencias, backup,
     voltar: { modo: 'zip', raiz, de: para, para: de, sha: shaAntes, backup, feitos: diario.feitos } };
   resultado.instalacao = dependencias === false ? null : conferirInstalacao(raiz, log);
@@ -360,6 +432,55 @@ export function aplicar({ log = console.log, npm = true } = {}) {
   return resultado;
 }
 export const ultima = () => lerJson(arq.ultima);
+/** o que a atualização diz no fim sobre os arquivos que guardou */
+function avisarGuardados(log, n, incerto, pasta) {
+  if (incerto) {
+    log(`  ${n} arquivo(s) do programa estavam diferentes do esperado, e não deu para conferir se a mudança foi feita neste computador.`);
+    log(`  A versão nova foi instalada e a cópia de como eles estavam ficou guardada em ${pasta}. Se você não mudou nada no programa, não precisa fazer nada.`);
+    return;
+  }
+  log(`  ${n} arquivo(s) tinham mudanças feitas neste computador (ex.: estilos criados por você).`);
+  log('  A versão nova foi instalada e a sua foi guardada: na tela Atualizações, peça ao Claude para trazer suas mudanças de volta.');
+}
+/**
+ * O programa abriu: anota no registro da última atualização se os arquivos guardados são mesmo mudanças deste computador.
+ * Quem atualiza é o programa que já estava instalado; até a 3.1.4 ele não anotava e, sem base para comparar, guardava todo arquivo
+ * diferente como "mudança sua". Dá para reconhecer esse caso pelo que ele deixou: nenhuma lista de arquivos de pacote e nenhum
+ * base-github.json desta pasta, do commit de antes, gravado antes da troca (ele apagava o arquivo quando a busca falhava).
+ * Se o que ficou foi a comparação com os últimos commits (pasta baixada como .zip, sem commit anotado), o arquivo guardado pode ser de
+ * um commit mais antigo do programa: fica "não sei" e marcado (conferir) para o conferirRegistroAntigo perguntar ao GitHub.
+ */
+export function anotarIncerteza() {
+  const u = ultima(), v = u?.voltar;
+  if (!u?.conflitos?.length || typeof u.incerto === 'boolean') return;
+  let incerto = false, conferir;
+  if (v?.modo === 'zip' && typeof v.raiz === 'string' && typeof v.backup === 'string'
+    && !['arquivos.json', 'versoes-anteriores.json'].some((n) => fs.existsSync(path.join(v.raiz, 'motor', n))) && !fs.existsSync(path.join(v.backup, 'motor', 'arquivos.json'))) {
+    const gh = lerJson(arq.baseGithub);
+    const tinhaBase = !!(gh?.arquivos && gh.raiz && chaveRaiz(gh.raiz) === chaveRaiz(v.raiz) && (gh.sha || null) === (v.sha || null) && Date.parse(gh.em) <= Date.parse(u.em));
+    incerto = !tinhaBase || !umCommitSo(gh);
+    if (tinhaBase && incerto) conferir = true;
+  }
+  gravarJson(arq.ultima, { ...u, incerto, conferir });
+}
+/**
+ * O registro antigo marcado pelo anotarIncerteza: pergunta ao GitHub se o conteúdo de cada arquivo guardado já foi publicado.
+ * Nenhum foi = são mudanças deste computador: o aviso e o botão da IA voltam. Algum foi (ou são mais arquivos do que o teto de
+ * consultas) = fica "não sei". O GitHub não respondeu = tenta de novo na próxima vez que o programa abrir.
+ */
+export async function conferirRegistroAntigo() {
+  const u = ultima(), raiz = u?.voltar?.raiz;
+  if (u?.conferir !== true || !u.pastaMescla || typeof raiz !== 'string') return;
+  let incerto = u.conflitos.length > TETO_CONFERIR;
+  for (const r of incerto ? [] : u.conflitos) {
+    const f = path.join(raiz, u.pastaMescla, 'seu', r);
+    const publicado = fs.existsSync(f) ? await publicadoNoGithub(blobGit(f)) : true; // a cópia sumiu: não dá para afirmar nada
+    if (publicado === null) return;
+    if (publicado) { incerto = true; break; }
+  }
+  const agora = ultima(); // lido de novo: enquanto o GitHub respondia, o programa pode ter anotado outra coisa no registro (ex.: que abriu)
+  if (agora?.em === u.em) gravarJson(arq.ultima, { ...agora, incerto, conferir: false }); // (outra atualização no meio: o registro já é outro)
+}
 /** o conserto reinstalou as bibliotecas: o aviso da última atualização não vale mais */
 export function marcarBibliotecasOk() { const u = ultima(); if (u?.dependencias === false) gravarJson(arq.ultima, { ...u, dependencias: true }); }
 
@@ -433,8 +554,7 @@ export const temGit = (raiz = RAIZ) => fs.existsSync(path.join(raiz, '.git')) &&
 
 /** busca a etiqueta publicada (pelo "origin" se ele aponta para o repositório oficial; senão pelo endereço) → o commit dela */
 function buscarGit(raiz, tag) {
-  const origem = (git(raiz, ['remote', 'get-url', 'origin'], { ok: true }) || '').trim().replace(/\.git$/i, '').replace(/\/+$/, '').toLowerCase();
-  const oficial = !process.env.KAITEN_GIT_ATUALIZACAO && (origem.endsWith('/' + REPO.toLowerCase()) || origem.endsWith(':' + REPO.toLowerCase()));
+  const oficial = !process.env.KAITEN_GIT_ATUALIZACAO && enderecoOficial(git(raiz, ['remote', 'get-url', 'origin'], { ok: true }));
   git(raiz, ['fetch', '--quiet', '--no-tags', oficial ? 'origin' : URL_GIT, `+refs/tags/${tag}:${REF_GIT}`]);
   return git(raiz, ['rev-parse', `${REF_GIT}^{commit}`]).trim();
 }
@@ -523,14 +643,70 @@ async function prepararBaseGithub(raiz) {
     const t = await githubApi(`git/trees/${a}?recursive=1`);
     for (const it of t.tree || []) if (it.type === 'blob') { const l = (arquivos[it.path] ||= []); if (!l.includes(it.sha)) l.push(it.sha); }
   }
-  gravarJson(arq.baseGithub, { raiz, sha, exata, em: new Date().toISOString(), arquivos });
+  gravarJson(arq.baseGithub, { raiz, sha, versao: versaoDe(raiz), exata, em: new Date().toISOString(), arquivos });
+}
+/**
+ * O mesmo, sem gastar consulta (o GitHub recusa depois de 60 por hora): baixa o .zip do commit instalado ou, sem ele, o da etiqueta
+ * da versão. Só com a etiqueta (soEtiqueta), arquivo igual ao dela não foi mexido; o diferente pode ser do usuário ou de quem
+ * instalou pelo .zip do main, entre duas versões: não dá para afirmar.
+ */
+async function prepararBaseZip(raiz) {
+  const sha = shaInstalado(raiz), temp = path.join(PASTA_ATU, 'base.zip.parcial');
+  const r = await fetch(`https://codeload.github.com/${REPO}/zip/${sha || `refs/tags/v${versaoDe(raiz)}`}`, { headers: { 'User-Agent': 'Kaiten Studio' }, signal: AbortSignal.timeout(60_000) });
+  if (!r.ok) throw new Error(`o GitHub respondeu ${r.status}`);
+  fs.writeFileSync(temp, Buffer.from(await r.arrayBuffer()));
+  try {
+    const { entradas, dados } = lerZip(temp), arquivos = {};
+    for (const e of entradas) { // tira a pasta de cima (<repositório>-<versão>/)
+      if (e.nome.endsWith('/') || !e.nome.includes('/')) continue;
+      const b = dados(e); arquivos[e.nome.slice(e.nome.indexOf('/') + 1)] = [crypto.createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex')];
+    }
+    if (!arquivos['package.json']) throw new Error('o .zip veio sem o programa');
+    gravarJson(arq.baseGithub, { raiz, sha, versao: versaoDe(raiz), exata: !!sha, soEtiqueta: !sha, em: new Date().toISOString(), arquivos });
+  } finally { fs.rmSync(temp, { force: true }); }
+}
+/** o GitHub já teve um arquivo com este conteúdo (impressão digital do git)? true, false, ou null = não deu para saber (limite de consultas, sem internet) */
+async function publicadoNoGithub(blob) {
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/git/blobs/${blob}`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Kaiten Studio' }, signal: AbortSignal.timeout(20_000) });
+    r.body?.cancel().catch(() => {}); // só a resposta interessa: o conteúdo não é baixado
+    return r.status === 200 ? true : r.status === 404 ? false : null;
+  } catch { return null; }
+}
+/** a base do GitHub desta pasta é vaga (os últimos commits e a etiqueta, sem o commit instalado)? */
+function baseVaga(raiz) { const gh = baseGithub(raiz); return !!gh && !gh.soEtiqueta && !umCommitSo(gh); }
+/**
+ * Pasta baixada como .zip, sem commit anotado: o GitHub só disse como são os arquivos nos 10 últimos commits e na etiqueta, e um arquivo
+ * diferente de todos eles pode ser de um commit mais antigo do programa (quem baixou o .zip do main entre duas versões). Pergunta ao
+ * GitHub, arquivo por arquivo, se aquele conteúdo já foi publicado: sim = é do programa; não = mudança deste computador. A resposta fica
+ * no base-github.json. Cada arquivo gasta 1 das 60 consultas por hora: acima do teto, ou se o GitHub recusar, fica sem saber.
+ * → true se alguma resposta chegou (vale planejar de novo)
+ */
+async function conferirPublicados(raiz, caminhos) {
+  const gh = baseVaga(raiz) ? baseGithub(raiz) : null;
+  const falta = gh ? caminhos.map((r) => [r, blobGit(path.join(raiz, r))]).filter(([r, b]) => gh.daqui?.[r] !== b) : [];
+  if (!falta.length || falta.length > TETO_CONFERIR) return false;
+  let respondeu = false;
+  for (const [r, b] of falta) {
+    const publicado = await publicadoNoGithub(b);
+    if (publicado === null) break;
+    if (publicado) (gh.arquivos[r] ||= []).push(b); else (gh.daqui ||= {})[r] = b;
+    respondeu = true;
+  }
+  if (respondeu) gravarJson(arq.baseGithub, gh);
+  return respondeu;
+}
+/** descobre como os arquivos desta pasta vieram do GitHub. Não conseguiu = fica sem saber (e a atualização não afirma nada) */
+export async function prepararBase(raiz = RAIZ) {
+  fs.mkdirSync(PASTA_ATU, { recursive: true });
+  try { await prepararBaseGithub(raiz); } catch { try { await prepararBaseZip(raiz); } catch { } }
 }
 
 /** baixa do GitHub e prepara (com git: só busca os commits; sem git: baixa o .zip do commit) */
 export async function baixarEPreparar(info, aoProgresso = () => {}) {
   fs.mkdirSync(PASTA_ATU, { recursive: true });
   if (info.fonte === 'github' && info.modo === 'git' && temGit(RAIZ)) { aoProgresso({ baixado: 0, total: 0 }); return prepararGit(info); }
-  if (info.fonte === 'github') { try { await prepararBaseGithub(RAIZ); } catch { fs.rmSync(arq.baseGithub, { force: true }); } }
+  if (info.fonte === 'github' && !temCopiaOriginal(RAIZ)) await prepararBase(RAIZ); // com a cópia guardada da última atualização, já sabe
   const destino = path.join(PASTA_ATU, `Kaiten Studio-${info.versao}.zip`), temp = destino + '.parcial';
   const r = await fetch(info.zip, { headers: { 'User-Agent': 'Kaiten Studio' } });
   if (!r.ok || !r.body) throw new Error(`Não consegui baixar a atualização (o servidor respondeu ${r.status}).`);
@@ -541,8 +717,12 @@ export async function baixarEPreparar(info, aoProgresso = () => {}) {
   } finally { fs.closeSync(fd); }
   if (info.sha256 && h.digest('hex') !== info.sha256) { fs.rmSync(temp, { force: true }); throw new Error('O arquivo baixado não confere (veio incompleto ou diferente). Tente de novo.'); }
   fs.renameSync(temp, destino);
-  try { return preparar({ zip: destino, origem: info.fonte === 'github' ? 'GitHub' : 'internet', github: info.fonte === 'github' ? info : null }); }
-  finally { fs.rmSync(destino, { force: true }); }
+  try {
+    const opcoes = { origem: info.fonte === 'github' ? 'GitHub' : 'internet', github: info.fonte === 'github' ? info : null };
+    let prep = preparar({ zip: destino, ...opcoes });
+    if (prep.incerto && await conferirPublicados(RAIZ, prep.conflitos)) prep = preparar({ pasta: prep.novoDir, ...opcoes });
+    return prep;
+  } finally { fs.rmSync(destino, { force: true }); }
 }
 
 // ------------------------------------------------------------------ pasta com git: avança para a versão publicada
@@ -556,7 +736,11 @@ function planoGit(raiz, sha) {
   const descartar = tocados.filter((r) => modificados.has(r));                                  // mudados aqui E na versão nova
   const conflitos = descartar.filter((r) => !MESCLAR_JSON.includes(r) && !SEMPRE_TROCAR.includes(r));
   const noCaminho = adicionados.filter((r) => !modificados.has(r) && fs.existsSync(path.join(raiz, r))); // arquivo solto com o nome de um novo
-  return { adicionados, mudados, apagados, descartar, conflitos, noCaminho, mesclar: descartar.filter((r) => MESCLAR_JSON.includes(r)) };
+  // a pasta recebeu a última versão por um .zip: para o git tudo o que veio nele parece mudado aqui. O que está igual à cópia
+  // guardada daquela versão é do programa: sai do caminho como os outros, mas não é mudança do usuário
+  const copia = temCopiaOriginal(raiz) ? listar(arq.base) : {};
+  const doUsuario = (r) => !(copia[r] && fs.existsSync(path.join(raiz, r)) && hashArquivo(copia[r]) === hashArquivo(path.join(raiz, r)));
+  return { adicionados, mudados, apagados, descartar, conflitos: conflitos.filter(doUsuario), noCaminho, soltos: noCaminho.filter(doUsuario), mesclar: descartar.filter((r) => MESCLAR_JSON.includes(r)) };
 }
 
 function prepararGit(info, raiz = RAIZ) {
@@ -573,7 +757,7 @@ function prepararGit(info, raiz = RAIZ) {
   const prep = { modo: 'git', de, para: pkg.version, rotulo: rotulo(pkg.version, data), sha, tag: info.tag, origem: 'GitHub (git)', raiz, em: new Date().toISOString(),
     novidades: novidades.length ? novidades : info?.novidades || [], data,
     resumo: { adicionar: plano.adicionados.length, trocar: plano.mudados.length, apagar: plano.apagados.length, iguais: 0 },
-    conflitos: [...plano.conflitos, ...plano.noCaminho],
+    conflitos: [...plano.conflitos, ...plano.soltos], incerto: false, // o git sabe o que foi mudado aqui
     dependencias: !fs.existsSync(path.join(raiz, 'node_modules')) || bibliotecasMudaram(lockLocal, lockNovo, { textos: true }) };
   gravarJson(arq.preparada, prep);
   return prep;
@@ -618,7 +802,7 @@ function aplicarGit(prep, { log = console.log, npm = true } = {}) {
   // arquivos que este computador tinha mudado e que a versão nova também mudou: o do usuário vai para o Claude trazer de volta
   let pastaMescla = null;
   const idMescla = idDaMescla(para, sha);
-  const guardados = [...plano.conflitos, ...plano.noCaminho];
+  const guardados = [...plano.conflitos, ...plano.soltos];
   if (guardados.length) {
     pastaMescla = path.join(raiz, 'projetos', `atualizacao-${idMescla}`);
     for (const r of guardados) {
@@ -626,9 +810,8 @@ function aplicarGit(prep, { log = console.log, npm = true } = {}) {
       const orig = spawnSync('git', ['show', `${head}:${r}`], { cwd: raiz, windowsHide: true, maxBuffer: 256 * 1024 * 1024 });
       if (orig.status === 0) { fs.mkdirSync(path.dirname(path.join(pastaMescla, 'original', r)), { recursive: true }); fs.writeFileSync(path.join(pastaMescla, 'original', r), orig.stdout); }
     }
-    gravarJson(path.join(pastaMescla, 'pedido.json'), { tipo: 'atualizacao', titulo: `Atualização ${de} → ${prep.rotulo || para}`, de, para: prep.rotulo || para, conflitos: guardados, status: 'pendente' });
-    log(`  ${guardados.length} arquivo(s) tinham mudanças feitas neste computador (ex.: estilos criados por você).`);
-    log('  A versão nova foi instalada e a sua foi guardada: na tela Atualizações, peça ao Claude para trazer suas mudanças de volta.');
+    gravarJson(path.join(pastaMescla, 'pedido.json'), { tipo: 'atualizacao', titulo: `Atualização ${de} → ${prep.rotulo || para}`, de, para: prep.rotulo || para, conflitos: guardados, incerto: false, status: 'pendente' });
+    avisarGuardados(log, guardados.length, false, path.relative(raiz, pastaMescla));
   }
 
   let dependencias = null;
@@ -640,7 +823,7 @@ function aplicarGit(prep, { log = console.log, npm = true } = {}) {
   const antigos = fs.readdirSync(PASTA_ATU).filter((n) => n.startsWith('backup-')).map((n) => ({ n, t: fs.statSync(path.join(PASTA_ATU, n)).mtimeMs })).sort((a, b) => b.t - a.t);
   for (const { n } of antigos.slice(2)) fs.rmSync(path.join(PASTA_ATU, n), { recursive: true, force: true });
   for (const f of [arq.preparada, arq.aplicar]) fs.rmSync(f, { force: true });
-  const resultado = { de, para, rotulo: prep.rotulo || para, sha, idMescla, em: new Date().toISOString(), novidades: prep.novidades || [], conflitos: guardados,
+  const resultado = { de, para, rotulo: prep.rotulo || para, sha, idMescla, em: new Date().toISOString(), novidades: prep.novidades || [], conflitos: guardados, incerto: false,
     pastaMescla: pastaMescla ? rel(raiz, pastaMescla) : null, dependencias, backup, ramoGuardado,
     voltou: !!prep.voltar, voltar: prep.voltar ? null : { modo: 'git', raiz, de: para, para: de, sha: head, backup, meus: guardar } };
   resultado.instalacao = dependencias === false ? null : conferirInstalacao(raiz, log);
@@ -687,7 +870,9 @@ function mostrarPreparada(p) {
   console.log(`\n Versão instalada: ${p.de}  →  nova: ${p.rotulo || p.para}${p.origem?.startsWith('GitHub') ? ' (GitHub)' : ''}`);
   if (p.novidades?.length) { console.log('\n O que mudou:'); for (const n of p.novidades) console.log('  • ' + n); }
   console.log(`\n ${p.resumo.adicionar} arquivos novos · ${p.resumo.trocar} atualizados · ${p.resumo.apagar} removidos`);
-  if (p.conflitos.length) console.log(` ${p.conflitos.length} arquivo(s) foram mudados neste computador (ex.: estilos criados por você). A versão nova entra e a sua fica guardada para o Claude trazer de volta.`);
+  if (p.conflitos.length) console.log(p.incerto
+    ? ` ${p.conflitos.length} arquivo(s) do programa estão diferentes do esperado, e não deu para conferir se a mudança foi feita neste computador. A versão nova entra e a cópia de como eles estão fica guardada na pasta projetos.`
+    : ` ${p.conflitos.length} arquivo(s) foram mudados neste computador (ex.: estilos criados por você). A versão nova entra e a sua fica guardada para o Claude trazer de volta.`);
   console.log(' Seus vídeos, projetos, sons, fontes e marcas NÃO são mexidos.');
 }
 
@@ -703,7 +888,7 @@ async function assistente() {
     if (lerJson(path.join(raiz, 'package.json'))?.name !== NOME_PACOTE) { console.log(` A pasta ${raiz} não tem o Kaiten Studio instalado (procure a que tem "Abrir Kaiten Studio.bat" e a pasta projetos).`); return 1; }
     if (path.resolve(raiz) === path.resolve(RAIZ)) { console.log(' Essa é a pasta deste pacote. Escolha a instalação antiga.'); return 1; }
     await esperarFechar();
-    prep = preparar({ pasta: RAIZ, raiz, origem: 'pacote extraído' });
+    prep = await prepararSabendo({ pasta: RAIZ, raiz, origem: 'pacote extraído' });
   } else {
     await esperarFechar();
     recuperar();
@@ -723,7 +908,7 @@ async function assistente() {
       if (!prep && await sim('\n Você tem o arquivo .zip da versão nova no computador? Escolher o arquivo?')) {
         const zip = janelaWindows('zip');
         if (!zip) { console.log(' Nenhum arquivo escolhido.'); return 1; }
-        prep = preparar({ zip, origem: 'arquivo' });
+        prep = await prepararSabendo({ zip, origem: 'arquivo' });
       }
       if (!prep) return 0;
     }
@@ -735,7 +920,7 @@ async function assistente() {
     descartar();
     console.log(`\n Tudo certo. Pode apagar esta pasta (${RAIZ}): o Kaiten Studio atualizado é o de ${raiz}.`);
   }
-  if (r.conflitos.length) console.log(' Abra o programa → menu Atualizações → "Trazer minhas mudanças de volta".');
+  if (r.conflitos.length && !r.incerto) console.log(' Abra o programa → menu Atualizações → "Trazer minhas mudanças de volta".');
   if (r.dependencias === false) return 1;
   return 0;
 }
@@ -766,7 +951,7 @@ async function principal() {
     try { return voltar({ npm: !tem('sem-npm') }).dependencias === false ? 1 : 0; } catch (e) { console.log('\n' + e.message); falha(e.message); return 1; }
   }
   if (tem('assistente')) return assistente();
-  if (valor('zip')) { await esperarFechar(); mostrarPreparada(preparar({ zip: path.resolve(valor('zip')), forcar: tem('forcar') })); aplicar(); return 0; }
+  if (valor('zip')) { await esperarFechar(); mostrarPreparada(await prepararSabendo({ zip: path.resolve(valor('zip')), forcar: tem('forcar') })); aplicar(); return 0; }
   if (tem('aplicar')) {
     const pid = Number(valor('esperar'));
     if (pid) { console.log('Esperando o Kaiten Studio fechar...'); for (let i = 0; i < 120 && vivo(pid); i++) await esperar(500); }
