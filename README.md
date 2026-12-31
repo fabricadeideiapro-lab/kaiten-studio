@@ -436,7 +436,7 @@ Nada é publicado sem a sua confirmação.
 <summary><b>Atualizações</b> — busca a versão nova direto do GitHub, sem mexer nos seus projetos</summary>
 <br>
 
-Dois cliques em **`Atualizar Kaiten Studio.bat`** (ou menu **Atualizações**): ele confere o `main` deste repositório, mostra o que mudou
+Dois cliques em **`Atualizar Kaiten Studio.bat`** (ou menu **Atualizações**): ele confere a última versão publicada deste repositório, mostra o que mudou
 (os títulos dos commits) e atualiza. Pasta clonada com `git clone` → usa o git; pasta baixada como .zip → baixa o .zip novo do GitHub.
 Arquivos do programa que você mudou (estilos criados por você) ficam guardados em `projetos\atualizacao-…\` para a IA trazer de volta.
 </details>
