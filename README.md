@@ -23,8 +23,7 @@ legenda palavra a palavra, textos que pulam, zoom, efeitos sonoros, música, cor
 <tr>
 <td align="center" width="34%">
 <img src=".github/readme/apresentacao-vertical.webp" alt="Vídeo de apresentação do Kaiten Studio, feito pelo próprio Kaiten Studio" width="300"><br>
-<sub><b>Este vídeo foi feito pelo próprio Kaiten Studio</b><br>
-<a href=".github/readme/videos/apresentacao-vertical.mp4">▶ vídeo completo com som (MP4, 41 s)</a></sub>
+<sub><b>Este vídeo foi feito pelo próprio Kaiten Studio</b></sub>
 </td>
 <td align="center" width="66%">
 <img src=".github/readme/telas/lista.jpg" alt="Tela Meus vídeos" width="100%"><br>
@@ -182,11 +181,8 @@ O kit também cresceu. Quem já tem o kit instala o `.zip` novo do mesmo jeito (
 
 ### Seu vídeo editado: legenda palavra a palavra + textos que pulam
 
-<div align="center">
-<img src=".github/readme/legenda-e-carimbos.webp" alt="Legenda com a palavra falada em amarelo e textos que pulam" width="640"><br>
-<sub>Formato <b>somente vídeo</b>, horizontal 16:9. A palavra que está sendo falada fica <b>amarela</b>; "TUTORIAL", "PASSO 1 DE 4" e
-"E-MAIL BORRADO" são os <b>textos que pulam</b> nos momentos-chave, com zoom de impacto e efeito sonoro.</sub>
-</div>
+No formato **somente vídeo**, a palavra que está sendo falada fica **amarela** e os **textos que pulam** entram nos momentos-chave,
+com zoom de impacto e efeito sonoro.
 
 ### Vídeo animado do zero (só com o roteiro)
 
@@ -201,14 +197,6 @@ O estilo **Explicativo** vem na versão grátis. O mesmo roteiro sai em pé (Sho
 </table>
 </div>
 
-### Vídeo horizontal para o YouTube
-
-<div align="center">
-<img src=".github/readme/apresentacao-horizontal.webp" alt="Vídeo animado horizontal com tipografia 3D" width="640"><br>
-<sub>Apresentação 16:9 feita no estilo <b>Tipografia 3D</b> (Kit Premium) ·
-<a href=".github/readme/videos/apresentacao-horizontal.mp4">▶ vídeo completo com som (MP4, 37 s)</a></sub>
-</div>
-
 ### Carrossel para o Instagram (gerado pela versão grátis)
 
 <div align="center">
@@ -218,7 +206,7 @@ O estilo **Explicativo** vem na versão grátis. O mesmo roteiro sai em pé (Sho
 <img src=".github/readme/carrossel/04.jpg" width="135" alt="Slide 4: número">
 <img src=".github/readme/carrossel/05.jpg" width="135" alt="Slide 5: passo a passo">
 <img src=".github/readme/carrossel/08.jpg" width="135" alt="Slide 8: chamada final"><br>
-<sub>8 slides 1080×1350 + a legenda do post, a partir do modelo <code>exemplos\carrossel\edicao.json</code>.
+<sub>Aqui estão 6 dos 8 slides 1080×1350 que o modelo <code>exemplos\carrossel\edicao.json</code> gera, junto com a legenda do post.
 Os tipos de slide: capa, texto, lista, passos, número, citação, comparação, imagem e final.</sub>
 </div>
 
@@ -259,7 +247,7 @@ Vídeos em pé dentro de um vídeo deitado entram inteiros no meio, com fundo bo
 
 ## Tour pelas telas
 
-> Clique em cada item para abrir o print. Os prints são da **versão grátis**, a não ser onde está escrito "Kit Premium".
+> Clique nos itens com seta para ler o que a tela faz. **Início** e **Meus vídeos** mostram também a imagem da tela, na **versão grátis**.
 
 <details open>
 <summary><b>Início</b> — escolha o que quer fazer e continue os últimos vídeos</summary>
@@ -273,8 +261,6 @@ Vídeos em pé dentro de um vídeo deitado entram inteiros no meio, com fundo bo
 <details open>
 <summary><b>Editar novo vídeo</b> — nome, proporção, formato, vídeos, narração, roteiro, música e plataformas</summary>
 <br>
-
-<img src=".github/readme/telas/novo.jpg" alt="Tela Editar novo vídeo">
 
 Vários vídeos são juntados na ordem da lista. Opcionais: recortar uma área do vídeo (só a webcam, só o jogo…), **cortar pausas e vícios
 de fala**, **imagens de apoio** (fotos, prints e logos que entram por cima do vídeo), webcam por cima e **trocar o fundo da pessoa na câmera**. Depois é só clicar em **✨ Editar agora**.
@@ -295,8 +281,6 @@ abrir a pasta e excluir (vai para a Lixeira). O botão **🧹 Limpar arquivos te
 <summary><b>Editor de linha do tempo</b> — ajuste fino com prévia na hora, sem gastar a IA</summary>
 <br>
 
-<img src=".github/readme/telas/editor.jpg" alt="Editor de linha do tempo">
-
 Faixas **Fala** (cada palavra), **Textos** (arrastar = mover; puxar a ponta = duração) e **Cortes**. Clique numa palavra para trocar
 ou tirar da legenda; `I` / `O` / `X` marcam e cortam um trecho; `T` cria um texto novo. Nada muda no vídeo pronto até
 **Aplicar e gerar vídeo**.
@@ -306,24 +290,15 @@ ou tirar da legenda; `I` / `O` / `X` marcam e cortam um trecho; `T` cria um text
 <summary><b>Cortes para Shorts</b> — vídeo longo, link ou live ao vivo → vários curtos</summary>
 <br>
 
-<img src=".github/readme/telas/cortes.jpg" alt="Tela Cortes para Shorts">
-
 De um arquivo ou de um link; também **grava uma live ao vivo** e lê o chat para achar os melhores momentos. Escolha o layout
 (normal, câmera em cima + jogo, só o jogo…) e o **formato da webcam** (reto, cantos redondos, quadrado ou redondo, com borda), revise os trechos sugeridos antes de gerar e receba cada corte com `.srt` e texto do post.
 </details>
 
-<details>
-<summary><b>Gerar cortes de vídeos horizontais animados</b> — o animado deitado vira Shorts em pé, desenhados de novo</summary>
-<br>
-
-<img src=".github/readme/telas/cortesanim.jpg" alt="Tela Cortes de vídeos animados">
-</details>
+**Gerar cortes de vídeos horizontais animados** — o animado deitado vira Shorts em pé, desenhados de novo
 
 <details>
 <summary><b>Vídeo tutorial</b> — gravações de tela viram passo a passo</summary>
 <br>
-
-<img src=".github/readme/telas/tutorial.jpg" alt="Tela Vídeo tutorial">
 
 Janela com "PASSO N DE X", câmera que dá zoom onde está a ação, setas, cliques, destaques e **borrão de e-mail, senha e dados pessoais**.
 </details>
@@ -333,8 +308,6 @@ Janela com "PASSO N DE X", câmera que dá zoom onde está a ação, setas, cliq
 <details open>
 <summary><b>Vídeo animado</b> — roteiro, voz opcional, visual, materiais, duração, música e chamada final</summary>
 <br>
-
-<img src=".github/readme/telas/animado.jpg" alt="Tela Vídeo animado">
 
 Os botões embaixo do roteiro (`+ Título`, `+ Número grande`, `+ Lista`, `+ Comparação`, `+ Gráfico/tabela`, `+ 3D`,
 `+ Terminal/chat`…) ajudam a dizer o que aparece em cada parte — ou deixe a IA decidir. No estilo **Livre**, os
@@ -356,10 +329,8 @@ do YouTube ou um vídeo pronto e faz um piloto) ou clique em **"Virar perfil"** 
 </details>
 
 <details>
-<summary><b>Editor de cenas</b> — mexa no vídeo animado sem refazer tudo <i>(print com o Kit Premium)</i></summary>
+<summary><b>Editor de cenas</b> — mexa no vídeo animado sem refazer tudo</summary>
 <br>
-
-<img src=".github/readme/telas/cenas.jpg" alt="Editor de cenas do vídeo animado">
 
 Cada bloco da linha do tempo é uma cena: clique para mudar textos, itens, imagem (dos seus materiais ou do **🔎 banco de mídia**),
 duração e transição. **🖼 Ver com as mudanças** desenha um quadro; **▶ Prévia de 10 s** desenha um trecho; a faixa **Refazer** mostra os
@@ -370,18 +341,12 @@ pedaços de 5 s que vão ser desenhados de novo — o resto do vídeo é aprovei
 <summary><b>Carrossel / post</b> — slides para o feed ou Stories</summary>
 <br>
 
-<img src=".github/readme/telas/carrossel.jpg" alt="Tela Carrossel">
-
-E o resultado, em Meus vídeos → **🖼 Ver slides**, com "Copiar legenda do post" e "Baixar todos":
-
-<img src=".github/readme/telas/slides.jpg" alt="Slides prontos do carrossel">
+O resultado fica em Meus vídeos → **🖼 Ver slides**, com "Copiar legenda do post" e "Baixar todos".
 </details>
 
 <details>
 <summary><b>Thumbnail</b> — thumbnail do YouTube e capa de Reels/TikTok</summary>
 <br>
-
-<img src=".github/readme/telas/thumb.jpg" alt="Gerador de thumbnail">
 
 Escolha um quadro do seu vídeo (ou uma foto), ou descreva a imagem em **✨ Criar com IA** (dá para anexar imagens de apoio; usa a sua
 conta do Claude, do Antigravity ou do Codex), escreva o texto (`*palavra*` = cor de destaque) e use um estilo pronto
@@ -389,44 +354,25 @@ conta do Claude, do Antigravity ou do Codex), escreva o texto (`*palavra*` = cor
 **recortar a pessoa** da foto e desfazer qualquer passo. A miniatura mostra como ela fica pequena na lista do YouTube.
 </details>
 
-<details>
-<summary><b>Roteiro</b> — gerador de roteiros que segue os perfis de canal</summary>
-<br>
-
-<img src=".github/readme/telas/roteiro.jpg" alt="Tela Roteiro">
-</details>
+**Roteiro** — gerador de roteiros que segue os perfis de canal
 
 ### Áudio
 
-<details>
-<summary><b>Aprimorar voz</b> — redução de ruído, equalização, ritmo da fala e volume</summary>
-<br>
+**Aprimorar voz** — redução de ruído, equalização, ritmo da fala e volume
 
-<img src=".github/readme/telas/voz.jpg" alt="Tela Aprimorar voz">
-</details>
-
-<details>
-<summary><b>Gravar narração</b> — teleprompter para gravar lendo o roteiro</summary>
-<br>
-
-<img src=".github/readme/telas/gravar.jpg" alt="Tela Gravar narração">
-</details>
+**Gravar narração** — teleprompter para gravar lendo o roteiro
 
 <details>
 <summary><b>Gerar voz</b> — escreva o texto e o programa narra, no seu computador</summary>
 <br>
-
-<img src=".github/readme/telas/gerarvoz.jpg" alt="Tela Gerar voz">
 
 São 12 vozes em português, e numa história cada personagem pode ter a sua. Dá para refazer só uma frase, ensinar a pronúncia de uma palavra
 e mandar a narração direto para o vídeo animado. Roda sem internet depois do primeiro download (~400 MB). Ao postar, avise que a voz foi gerada por IA.
 </details>
 
 <details>
-<summary><b>Sons e músicas</b> — ouça e importe os seus efeitos e músicas <i>(print com o Kit Premium)</i></summary>
+<summary><b>Sons e músicas</b> — ouça e importe os seus efeitos e músicas</summary>
 <br>
-
-<img src=".github/readme/telas/sons.jpg" alt="Tela Sons e músicas">
 
 As músicas do programa são **geradas por código** e saem um pouco diferentes em cada vídeo (tom, andamento e melodia).
 Na versão grátis a lista começa vazia: importe os seus áudios livres de direitos.
@@ -436,35 +382,24 @@ Na versão grátis a lista começa vazia: importe os seus áudios livres de dire
 <summary><b>Banco de mídia</b> — fotos e vídeos livres de direitos para ilustrar os vídeos</summary>
 <br>
 
-<img src=".github/readme/telas/midia.jpg" alt="Tela Banco de mídia">
-
 Pexels e Pixabay (com a chave grátis da sua conta), Openverse, Wikimedia Commons, NASA e Internet Archive (sem chave). Só licenças que deixam usar em vídeo
 monetizado; o arquivo vai para `materiais\` do projeto e o crédito para `materiais\creditos.txt`.
 </details>
 
 ### Biblioteca
 
-<details>
-<summary><b>Minha marca</b> — Brand Kit: cores, fontes, logo (marca-d'água) e vinhetas</summary>
-<br>
-
-<img src=".github/readme/telas/marca.jpg" alt="Tela Minha marca">
-</details>
+**Minha marca** — Brand Kit: cores, fontes, logo (marca-d'água) e vinhetas
 
 <details>
 <summary><b>Fontes</b> — a biblioteca de fontes da legenda e dos textos</summary>
 <br>
 
-<img src=".github/readme/telas/fontes.jpg" alt="Tela Fontes">
-
 Adicione fontes do seu computador ou direto do Google Fonts (grátis para vídeo comercial).
 </details>
 
 <details>
-<summary><b>Estilos de vídeo</b> — prévia em pé e deitada de cada estilo <i>(print com o Kit Premium)</i></summary>
+<summary><b>Estilos de vídeo</b> — prévia em pé e deitada de cada estilo</summary>
 <br>
-
-<img src=".github/readme/telas/estilos.jpg" alt="Tela Estilos de vídeo">
 
 Cada estilo é um molde: **Fazer vídeo**, **Prévia**, **Pedir ajuste** (a IA muda o próprio estilo) ou criar uma variação.
 Recebeu um estilo pronto em `.zip`? Use **Importar estilo pronto**.
@@ -484,8 +419,6 @@ Quanto mais você usa, mais o programa sabe fazer do seu jeito.
 <summary><b>Importar biblioteca</b> — crie um estilo novo a partir de um vídeo de exemplo que você gosta</summary>
 <br>
 
-<img src=".github/readme/telas/biblioteca.jpg" alt="Tela Importar biblioteca">
-
 A IA estuda o vídeo quadro a quadro (cores, letras, ritmo, transições) e cria um **estilo de edição seu**, que aparece no Vídeo animado.
 </details>
 
@@ -495,8 +428,6 @@ A IA estuda o vídeo quadro a quadro (cores, letras, ritmo, transições) e cria
 <summary><b>Área YouTube</b> — Ideias, Lives, Painel, Upload, SEO, Engajamento e Conexões</summary>
 <br>
 
-<img src=".github/readme/telas/youtube.jpg" alt="Área YouTube">
-
 Cada usuário usa as **próprias credenciais** do Google Cloud (passo a passo na aba Conexões); elas ficam cifradas no cofre do Windows.
 Nada é publicado sem a sua confirmação.
 </details>
@@ -505,18 +436,14 @@ Nada é publicado sem a sua confirmação.
 <summary><b>Atualizações</b> — busca a versão nova direto do GitHub, sem mexer nos seus projetos</summary>
 <br>
 
-Dois cliques em **`Atualizar Kaiten Studio.bat`** (ou menu **Atualizações**): ele confere o `main` deste repositório, mostra o que mudou
+Dois cliques em **`Atualizar Kaiten Studio.bat`** (ou menu **Atualizações**): ele confere a última versão publicada deste repositório, mostra o que mudou
 (os títulos dos commits) e atualiza. Pasta clonada com `git clone` → usa o git; pasta baixada como .zip → baixa o .zip novo do GitHub.
 Arquivos do programa que você mudou (estilos criados por você) ficam guardados em `projetos\atualizacao-…\` para a IA trazer de volta.
-
-<img src=".github/readme/telas/atualizacao.jpg" alt="Tela Atualizações">
 </details>
 
 <details>
 <summary><b>Ctrl+K — "Ir para…"</b> — pula para qualquer tela digitando</summary>
 <br>
-
-<img src=".github/readme/telas/ctrlk.jpg" alt="Atalho Ctrl+K">
 
 No pé do menu você escolhe também **qual IA** edita, **qual modelo** dela e **quanto ela "pensa"** (esforço).
 </details>
@@ -677,71 +604,19 @@ Na versão grátis, o que você criar (estilos pelo **Importar biblioteca**, cen
 
 ### Os estilos do Kit Premium
 
-Prévias reais, geradas pelo motor (cada estilo também sai deitado, em 16:9):
+São 25 estilos, e cada um sai em pé (9:16) e deitado (16:9):
 
-<div align="center">
-<table>
-<tr>
-<td align="center"><img src=".github/readme/estilo-explicativo-vertical.webp" width="130" alt="Explicativo"><br><sub><b>Explicativo</b><br>(grátis)</sub></td>
-<td align="center"><img src=".github/readme/estilos/cinetico.webp" width="130" alt="Cinético"><br><sub><b>Cinético</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/pixel.webp" width="130" alt="Pixel Pop"><br><sub><b>Pixel Pop</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/noticia.webp" width="130" alt="Notícia"><br><sub><b>Notícia</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/caderno.webp" width="130" alt="Caderno"><br><sub><b>Caderno</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/neon.webp" width="130" alt="Neon"><br><sub><b>Neon</b></sub></td>
-</tr>
-<tr>
-<td align="center"><img src=".github/readme/estilos/tipografia3d.webp" width="130" alt="Tipografia 3D"><br><sub><b>Tipografia 3D</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/showreel.webp" width="130" alt="Showreel"><br><sub><b>Showreel</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/app.webp" width="130" alt="Promo de app"><br><sub><b>Promo de app</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/historia.webp" width="130" alt="Historinha"><br><sub><b>Historinha</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/vendas.webp" width="130" alt="Anúncio 3D"><br><sub><b>Anúncio 3D</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/marketing.webp" width="130" alt="Marketing 3D"><br><sub><b>Marketing 3D</b></sub></td>
-</tr>
-<tr>
-<td align="center"><img src=".github/readme/estilos/conversa3d.webp" width="130" alt="Conversa 3D"><br><sub><b>Conversa 3D</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/avatar.webp" width="130" alt="História com avatares"><br><sub><b>História com avatares</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/quiz.webp" width="130" alt="Quiz relâmpago"><br><sub><b>Quiz relâmpago</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/prefere.webp" width="130" alt="Qual você prefere?"><br><sub><b>Qual você prefere?</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/jornada.webp" width="130" alt="Jornada por dentro"><br><sub><b>Jornada por dentro</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/explicador.webp" width="130" alt="Explicador"><br><sub><b>Explicador</b></sub></td>
-</tr>
-<tr>
-<td align="center"><img src=".github/readme/estilos/saga.webp" width="130" alt="Saga 3D"><br><sub><b>Saga 3D</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/cubinhos.webp" width="130" alt="Cubinhos"><br><sub><b>Cubinhos</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/mundoaberto.webp" width="130" alt="Mundo Aberto"><br><sub><b>Mundo Aberto</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/bichos.webp" width="130" alt="Bichos"><br><sub><b>Bichos</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/brasa.webp" width="130" alt="Brasa"><br><sub><b>Brasa</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/colagem.webp" width="130" alt="Colagem"><br><sub><b>Colagem</b></sub></td>
-</tr>
-<tr>
-<td align="center"><img src=".github/readme/estilos/vidro.webp" width="130" alt="Vidro"><br><sub><b>Vidro</b></sub></td>
-<td align="center"><img src=".github/readme/estilos/dossie.webp" width="130" alt="Dossiê"><br><sub><b>Dossiê</b></sub></td>
-</tr>
-</table>
-</div>
+Cinético · Pixel Pop · Notícia · Caderno · Neon · Tipografia 3D ·
+Showreel · Promo de app · Historinha · Anúncio 3D · Marketing 3D · Conversa 3D ·
+História com avatares · Quiz relâmpago · Qual você prefere? · Jornada por dentro · Explicador · Saga 3D ·
+Cubinhos · Mundo Aberto · Bichos · Brasa · Colagem · Vidro ·
+Dossiê
+
+O **Explicativo** é o estilo que vem na versão grátis.
 
 ### Algumas das 26 transições
 
-<div align="center">
-<table>
-<tr>
-<td align="center"><img src=".github/readme/transicoes/chicote.webp" width="100" alt="Chicote"><br><sub>Chicote</sub></td>
-<td align="center"><img src=".github/readme/transicoes/cubo.webp" width="100" alt="Cubo"><br><sub>Cubo</sub></td>
-<td align="center"><img src=".github/readme/transicoes/circulo.webp" width="100" alt="Círculo"><br><sub>Círculo</sub></td>
-<td align="center"><img src=".github/readme/transicoes/cortina.webp" width="100" alt="Cortina"><br><sub>Cortina</sub></td>
-<td align="center"><img src=".github/readme/transicoes/fatias.webp" width="100" alt="Fatias"><br><sub>Fatias</sub></td>
-<td align="center"><img src=".github/readme/transicoes/flash.webp" width="100" alt="Flash"><br><sub>Flash</sub></td>
-</tr>
-<tr>
-<td align="center"><img src=".github/readme/transicoes/diagonal.webp" width="100" alt="Diagonal"><br><sub>Diagonal</sub></td>
-<td align="center"><img src=".github/readme/transicoes/desfoque.webp" width="100" alt="Desfoque"><br><sub>Desfoque</sub></td>
-<td align="center"><img src=".github/readme/transicoes/glitch.webp" width="100" alt="Glitch"><br><sub>Glitch</sub></td>
-<td align="center"><img src=".github/readme/transicoes/tinta.webp" width="100" alt="Tinta"><br><sub>Tinta</sub></td>
-<td align="center"><img src=".github/readme/transicoes/papel.webp" width="100" alt="Papel rasgado"><br><sub>Papel rasgado</sub></td>
-<td align="center"><img src=".github/readme/transicoes/rebobinar.webp" width="100" alt="Rebobinar"><br><sub>Rebobinar</sub></td>
-</tr>
-</table>
-</div>
+Chicote · Cubo · Círculo · Cortina · Fatias · Flash · Diagonal · Desfoque · Glitch · Tinta · Papel rasgado · Rebobinar
 
 ### Como instalar o Kit Premium
 
