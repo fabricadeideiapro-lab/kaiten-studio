@@ -254,7 +254,7 @@ test('Meus vídeos: "Tentar de novo" vira "Tentando…" no clique, não repete o
   await pag.route('**/api/projetos', rota);
   try {
     // o aviso na tela, sem vídeo em andamento: daqui em diante só o clique pede a lista
-    await pag.evaluate(() => irPara('lista')); await pag.waitForSelector('#grade .cartao');
+    await pag.evaluate(() => carregarLista()); // espera a resposta boa chegar: os cartões do teste anterior já estão na tela, e esperar por eles não espera nada
     await pag.evaluate(() => irPara('inicio'));
     modo = 'erro';
     await pag.evaluate(() => irPara('lista')); await temAviso();
