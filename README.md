@@ -8,13 +8,10 @@
 Você manda o vídeo (ou só o roteiro), o Kaiten Studio devolve pronto para postar:
 legenda palavra a palavra, textos que pulam, zoom, efeitos sonoros, música, cortes e thumbnail.
 
-[![Entre no Discord](https://img.shields.io/badge/Discord-entre%20na%20comunidade-5865F2?style=for-the-badge&labelColor=000000&logo=discord&logoColor=white)](https://discord.gg/kF3W2JvgEz)<br>
-**💬 Dúvidas, ajuda e novidades: [discord.gg/kF3W2JvgEz](https://discord.gg/kF3W2JvgEz)**
-
 [![Conheça o Kit Premium](https://img.shields.io/badge/Kit%20Premium-conheça%20o%20kit-0F766E?style=for-the-badge&labelColor=000000)](https://github.com/fabricadeideiapro-lab/kaiten-studio)<br>
 **⭐ 25 estilos, músicas, efeitos e modelos prontos: [kaiten-studio-web-page.pages.dev/kit](https://github.com/fabricadeideiapro-lab/kaiten-studio)**
 
-![Versão](https://img.shields.io/badge/versão-3.1.2-0F766E?style=for-the-badge&labelColor=000000)
+![Versão](https://img.shields.io/badge/versão-3.1.4-0F766E?style=for-the-badge&labelColor=000000)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0F766E?style=for-the-badge&labelColor=000000&logo=windows&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-0F766E?style=for-the-badge&labelColor=000000&logo=nodedotjs&logoColor=white)
 ![Formato](https://img.shields.io/badge/formato-9%3A16%20·%201080×1920-0F766E?style=for-the-badge&labelColor=000000)
@@ -990,7 +987,7 @@ No PowerShell use `npm.cmd` e `npx.cmd` em vez de `npm` e `npx`.
 O Kaiten Studio é software livre sob a **AGPL-3.0** (texto completo em [`LICENSE`](LICENSE)). O Kit Premium é vendido à parte e não faz
 parte deste repositório.
 
-Baseado no [VolktraEditor](https://github.com/o-dev-oculto/volktra-editor), de o-dev-oculto, AGPL-3.0. Esta é uma versão modificada em 28/12/2026.
+Esta é uma versão modificada em 28/12/2026. Os créditos do código de origem estão em [`licencas/TERCEIROS.txt`](licencas/TERCEIROS.txt).
 
 ---
 

@@ -1,6 +1,10 @@
 Kaiten Studio - componentes de terceiros e licencas
 ====================================================
 
+CODIGO DE ORIGEM
+  Baseado no VolktraEditor (https://github.com/o-dev-oculto/volktra-editor), de o-dev-oculto - AGPL-3.0.
+  Esta e uma versao modificada em 28/12/2026.
+
 INCLUIDOS NESTE PACOTE
   Fontes (pasta fontes\)
     Fontes do Google Fonts. A licenca de cada uma esta em licencas\fontes\<arquivo>.txt
