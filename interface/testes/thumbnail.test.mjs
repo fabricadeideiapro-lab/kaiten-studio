@@ -145,11 +145,13 @@ test('desfazer volta ao quadro escolhido mesmo quando o vídeo mostra o primeiro
   // tela receber o "abriu". Aqui o "abriu" fica seguro até esse quadro aparecer e mais 450 ms (passa dos 350 ms em que a tela guarda
   // o passo no desfazer), para a ordem ser sempre essa.
   await pag.evaluate(() => {
-    const v = document.querySelector('#th-video'); window.quadroCedo = false;
+    const v = document.querySelector('#th-video'); let abriu = false, quadro = false; window.quadroCedo = false;
+    const soltar = () => { if (abriu && quadro) setTimeout(() => { window.quadroCedo = true; v.dispatchEvent(new Event('loadedmetadata')); }, 450); };
+    v.requestVideoFrameCallback(() => { quadro = true; soltar(); }); // pedido antes do Ctrl+Z: vale também quando o quadro aparece sozinho antes do "abriu"
     addEventListener('loadedmetadata', function segurar(e) {
       if (e.target !== v || !e.isTrusted) return;
       e.stopImmediatePropagation(); removeEventListener('loadedmetadata', segurar, true);
-      v.requestVideoFrameCallback(() => setTimeout(() => { window.quadroCedo = true; v.dispatchEvent(new Event('loadedmetadata')); }, 450));
+      abriu = true; soltar();
     }, true);
   });
   await pag.evaluate(() => document.activeElement.blur()); await pag.keyboard.press('Control+z');
